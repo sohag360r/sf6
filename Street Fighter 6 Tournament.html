@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Street Fighter 6 Tournament Tracker</title>
+    <style>
+        :root {
+            --bg: #121214;
+            --card-bg: #1e1e24;
+            --accent: #ff4757;
+            --accent-green: #2ed573;
+            --accent-yellow: #ffa502;
+            --accent-blue: #1e90ff;
+            --text: #ffffff;
+            --subtext: #a4b0be;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+        }
+
+        .header-title {
+            text-align: center;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .edit-title-btn {
+            background: none;
+            border: none;
+            color: var(--subtext);
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 14px;
+            display: block;
+            margin: 0 auto 20px auto;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .player-input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="text"], input[type="number"], select {
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #333;
+            background: #2f3542;
+            color: white;
+            font-size: 16px;
+            flex: 1;
+        }
+
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-green { background-color: var(--accent-green); }
+        .btn-blue { background-color: var(--accent-blue); }
+        .btn-gray { background-color: #57606f; }
+        .btn-full { width: 100%; padding: 12px; margin-top: 10px; }
+        .btn-remove { background-color: #ff4757; padding: 10px 15px; }
+
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        .standings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .standings-table th, .standings-table td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+        }
+
+        .standings-table th { background-color: #2f3542; }
+
+        .match-container {
+            background-color: #2f3542;
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .match-players-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 15px;
+            text-align: center;
+        }
+
+        .player-card {
+            background-color: #1e1e24;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #444;
+        }
+
+        .player-card h4 {
+            margin: 0;
+            font-size: 20px;
+            color: var(--text);
+        }
+
+        .vs-circle {
+            background: var(--accent);
+            color: white;
+            font-weight: bold;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .action-box {
+            background-color: #1e1e24;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .score-choice-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .tiebreaker-banner {
+            background-color: var(--accent-yellow);
+            color: #000;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .rotation-complete-box, .finals-setup-box, .winner-card, .elimination-card {
+            background-color: #1e1e24;
+            border: 2px solid var(--accent-green);
+            padding: 30px 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .winner-card {
+            border-color: var(--accent-yellow);
+        }
+
+        .elimination-card {
+            border-color: var(--accent);
+        }
+
+        .big-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+        }
+
+        /* PROGRESS BAR STYLES */
+        .progress-container {
+            margin-top: 15px;
+            background-color: #2f3542;
+            border-radius: 20px;
+            overflow: hidden;
+            height: 22px;
+            position: relative;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 1px 2px #000;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="tournament-title" class="header-title">SF6 Tournament</h1>
+    <button id="edit-title-btn" class="edit-title-btn" onclick="editTitle()">Edit Tournament Name</button>
+
+    <!-- SETUP PHASE -->
+    <div id="setup-card" class="card">
+        <h2 style="text-align:center;">Setup Tournament</h2>
+        <div class="input-group">
+            <label>Tournament Name:</label>
+            <input type="text" id="t-name-input" value="SF6 Local Championship">
+            
+            <label style="margin-top: 10px;">Players:</label>
+            <div id="player-inputs-container">
+                <div class="player-input-row">
+                    <input type="text" class="player-input" value="Player 1" placeholder="Player 1">
+                </div>
+                <div class="player-input-row" style="margin-top:8px;">
+                    <input type="text" class="player-input" value="Player 2" placeholder="Player 2">
+                </div>
+                <div class="player-input-row" style="margin-top:8px;">
+                    <input type="text" class="player-input" value="Player 3" placeholder="Player 3">
+                </div>
+                <div class="player-input-row" style="margin-top:8px;">
+                    <input type="text" class="player-input" value="Player 4" placeholder="Player 4">
+                </div>
+                <div class="player-input-row" style="margin-top:8px;">
+                    <input type="text" class="player-input" value="Player 5" placeholder="Player 5">
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-blue" style="width: 100%; margin-bottom: 10px;" onclick="addPlayerInput()">+ Add Another Player</button>
+        <button class="btn-full btn-green" onclick="startTournament()">Start Tournament</button>
+    </div>
+
+    <!-- MAIN TOURNAMENT AREA -->
+    <div id="tournament-card" class="card" style="display: none;">
+        <h2 id="phase-title" style="text-align: center;">Phase 1</h2>
+        <div id="tiebreaker-alert" class="tiebreaker-banner">TIEBREAKER MATCH REQUIRED!</div>
+
+        <h3>Current Standings</h3>
+        <table class="standings-table">
+            <thead>
+                <tr>
+                    <th>Player</th>
+                    <th>Points</th>
+                    <th>Wins</th>
+                    <th>Losses</th>
+                </tr>
+            </thead>
+            <tbody id="standings-body"></tbody>
+        </table>
+
+        <h3 style="margin-top:25px;" id="match-header">Current Match</h3>
+        <div id="match-area"></div>
+
+        <!-- UNDO/REDO NAV AT BOTTOM -->
+        <div class="nav-bar">
+            <button id="btn-undo" class="btn-gray" onclick="undoLastMatch()" disabled>← Back (Undo Match)</button>
+            <button id="btn-redo" class="btn-gray" onclick="redoNextMatch()" disabled>Next (Redo) →</button>
+        </div>
+
+        <!-- PROGRESS BAR -->
+        <div class="progress-container" id="progress-container">
+            <div class="progress-bar-fill" id="progress-bar-fill"></div>
+            <div class="progress-text" id="progress-text">Match 0 of 0 (0%)</div>
+        </div>
+    </div>
+
+    <!-- ELIMINATION DISPLAY CARD -->
+    <div id="elimination-card" class="card elimination-card" style="display: none;">
+        <div class="big-icon">❌</div>
+        <h1 style="color:var(--accent); margin:0 0 10px 0;">PLAYER ELIMINATED</h1>
+        <h2 id="eliminated-player-name" style="font-size: 36px; color: var(--text); margin: 0 0 10px 0;">Player Name</h2>
+        <p id="eliminated-player-reason" style="color: var(--subtext); font-size: 18px; margin-bottom: 25px;">Eliminated with lowest score</p>
+
+        <button class="btn-green btn-full" onclick="confirmEliminationAndContinue()">Continue to Next Phase</button>
+    </div>
+
+    <!-- WINNER DISPLAY CARD -->
+    <div id="winner-card" class="card winner-card" style="display: none;">
+        <div class="big-icon">🏆</div>
+        <h1 style="color:var(--accent-yellow); margin:0 0 10px 0;">TOURNAMENT CHAMPION</h1>
+        <h2 id="champion-name" style="font-size: 36px; color: var(--text); margin: 0 0 20px 0;">Player Name</h2>
+        <p id="champion-details" style="color: var(--subtext); font-size: 18px;">Victory Details</p>
+
+        <h3 style="margin-top:30px;">Final Standings</h3>
+        <table class="standings-table" style="margin-bottom: 25px;">
+            <thead>
+                <tr>
+                    <th>Player</th>
+                    <th>Points</th>
+                    <th>Wins</th>
+                    <th>Losses</th>
+                </tr>
+            </thead>
+            <tbody id="final-standings-body"></tbody>
+        </table>
+
+        <button class="btn-green btn-full" onclick="location.reload()">Start New Tournament</button>
+    </div>
+</div>
+
+<script>
+    let tournamentName = "SF6 Tournament";
+    let activePlayers = [];
+    let currentPhase = 1; 
+    let matches = [];
+    let currentMatchIndex = 0;
+    let rotationCount = 1;
+    let isTiebreaker = false;
+    let selectedWinner = null;
+    let isRotationFinished = false;
+
+    // HISTORY FOR BACK / NEXT BUTTONS
+    let historyStack = [];
+    let redoStack = [];
+
+    // GRAND FINALS CONFIG
+    let isFinalsConfigured = false;
+    let finalsTarget = 10;
+
+    function editTitle() {
+        let newTitle = prompt("Enter new tournament name:", tournamentName);
+        if (newTitle) {
+            tournamentName = newTitle;
+            document.getElementById('tournament-title').innerText = tournamentName;
+            document.getElementById('t-name-input').value = tournamentName;
+        }
+    }
+
+    function addPlayerInput() {
+        const container = document.getElementById('player-inputs-container');
+        const count = container.querySelectorAll('.player-input-row').length + 1;
+        
+        const row = document.createElement('div');
+        row.className = 'player-input-row';
+        row.style.marginTop = '8px';
+        row.innerHTML = `
+            <input type="text" class="player-input" value="Player ${count}" placeholder="Player ${count}">
+            <button class="btn-remove" onclick="removePlayerInput(this)">✕</button>
+        `;
+        container.appendChild(row);
+    }
+
+    function removePlayerInput(btn) {
+        const container = document.getElementById('player-inputs-container');
+        if (container.querySelectorAll('.player-input-row').length > 3) {
+            btn.parentElement.remove();
+        } else {
+            alert("A tournament requires at least 3 players.");
+        }
+    }
+
+    function saveState() {
+        const state = {
+            activePlayers: JSON.parse(JSON.stringify(activePlayers)),
+            currentMatchIndex: currentMatchIndex,
+            isRotationFinished: isRotationFinished,
+            selectedWinner: selectedWinner
+        };
+        historyStack.push(state);
+        redoStack = []; 
+        updateNavButtons();
+    }
+
+    function undoLastMatch() {
+        if (historyStack.length === 0) return;
+
+        const currentState = {
+            activePlayers: JSON.parse(JSON.stringify(activePlayers)),
+            currentMatchIndex: currentMatchIndex,
+            isRotationFinished: isRotationFinished,
+            selectedWinner: selectedWinner
+        };
+        redoStack.push(currentState);
+
+        const previousState = historyStack.pop();
+        activePlayers = previousState.activePlayers;
+        currentMatchIndex = previousState.currentMatchIndex;
+        isRotationFinished = previousState.isRotationFinished;
+        selectedWinner = previousState.selectedWinner;
+
+        updateNavButtons();
+        updateUI();
+    }
+
+    function redoNextMatch() {
+        if (redoStack.length === 0) return;
+
+        const currentState = {
+            activePlayers: JSON.parse(JSON.stringify(activePlayers)),
+            currentMatchIndex: currentMatchIndex,
+            isRotationFinished: isRotationFinished,
+            selectedWinner: selectedWinner
+        };
+        historyStack.push(currentState);
+
+        const nextState = redoStack.pop();
+        activePlayers = nextState.activePlayers;
+        currentMatchIndex = nextState.currentMatchIndex;
+        isRotationFinished = nextState.isRotationFinished;
+        selectedWinner = nextState.selectedWinner;
+
+        updateNavButtons();
+        updateUI();
+    }
+
+    function updateNavButtons() {
+        document.getElementById('btn-undo').disabled = historyStack.length === 0;
+        document.getElementById('btn-redo').disabled = redoStack.length === 0;
+    }
+
+    function startTournament() {
+        tournamentName = document.getElementById('t-name-input').value || "SF6 Tournament";
+        document.getElementById('tournament-title').innerText = tournamentName;
+        document.getElementById('edit-title-btn').style.display = 'none';
+
+        const inputs = document.querySelectorAll('.player-input');
+        activePlayers = [];
+
+        inputs.forEach((input, index) => {
+            let name = input.value.trim() || `Player ${index + 1}`;
+            activePlayers.push({ name: name, points: 0, wins: 0, losses: 0 });
+        });
+
+        if (activePlayers.length < 3) {
+            alert("Please enter at least 3 players to start!");
+            return;
+        }
+
+        document.getElementById('setup-card').style.display = 'none';
+        document.getElementById('tournament-card').style.display = 'block';
+
+        generateRotationMatches();
+        updateUI();
+    }
+
+    function generateRotationMatches() {
+        matches = [];
+        currentMatchIndex = 0;
+        isRotationFinished = false;
+
+        if (activePlayers.length > 2) {
+            for (let i = 0; i < activePlayers.length; i++) {
+                for (let j = i + 1; j < activePlayers.length; j++) {
+                    matches.push([activePlayers[i], activePlayers[j]]);
+                }
+            }
+        } else {
+            matches = [[activePlayers[0], activePlayers[1]]];
+        }
+    }
+
+    function selectWinner(playerIndex) {
+        selectedWinner = playerIndex;
+        updateUI();
+    }
+
+    function resetWinnerSelection() {
+        selectedWinner = null;
+        updateUI();
+    }
+
+    function confirmFinalsRules() {
+        finalsTarget = parseInt(document.getElementById('finals-target-input').value) || 10;
+        isFinalsConfigured = true;
+        updateUI();
+    }
+
+    function recordFinalScore(isSweep) {
+        saveState();
+
+        let p1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name);
+        let p2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name);
+
+        let winner = selectedWinner === 1 ? p1 : p2;
+        let loser = selectedWinner === 1 ? p2 : p1;
+
+        if (isTiebreaker) {
+            showEliminationScreen(loser, "Lost Tiebreaker Match");
+            activePlayers = activePlayers.filter(p => p !== loser);
+            isTiebreaker = false;
+            document.getElementById('tiebreaker-alert').style.display = 'none';
+            return;
+        }
+
+        if (isSweep) {
+            winner.points += 3;
+            winner.wins++;
+            loser.losses++;
+        } else {
+            winner.points += 2;
+            winner.wins++;
+            loser.points += 1;
+            loser.losses++;
+        }
+
+        selectedWinner = null;
+
+        if (activePlayers.length > 2) {
+            currentMatchIndex++;
+
+            if (currentMatchIndex >= matches.length) {
+                isRotationFinished = true;
+            }
+            updateUI();
+        } else {
+            // Grand Finals Logic (Points Target)
+            if (winner.points >= finalsTarget) {
+                showWinnerScreen(winner, `Reached Target of ${finalsTarget} Points`);
+                return;
+            }
+            updateUI();
+        }
+    }
+
+    function showEliminationScreen(player, reason) {
+        document.getElementById('tournament-card').style.display = 'none';
+        document.getElementById('elimination-card').style.display = 'block';
+        
+        document.getElementById('eliminated-player-name').innerText = player.name;
+        document.getElementById('eliminated-player-reason').innerText = `${reason} (Points: ${player.points})`;
+    }
+
+    function confirmEliminationAndContinue() {
+        document.getElementById('elimination-card').style.display = 'none';
+        document.getElementById('tournament-card').style.display = 'block';
+        resetForNextPhase();
+    }
+
+    function showWinnerScreen(winner, criteria) {
+        document.getElementById('tournament-card').style.display = 'none';
+        document.getElementById('winner-card').style.display = 'block';
+        
+        document.getElementById('champion-name').innerText = winner.name;
+        document.getElementById('champion-details').innerText = `Victory achieved via ${criteria}!`;
+
+        const tbody = document.getElementById('final-standings-body');
+        tbody.innerHTML = '';
+        let sorted = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
+        
+        sorted.forEach(p => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><b>${p.name}</b></td>
+                    <td style="color:var(--accent-green); font-size:18px;"><b>${p.points}</b></td>
+                    <td>${p.wins}</td>
+                    <td>${p.losses}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function continueAnotherRotation() {
+        historyStack = [];
+        redoStack = [];
+        updateNavButtons();
+        rotationCount++;
+        generateRotationMatches();
+        updateUI();
+    }
+
+    function advancePhase() {
+        if (activePlayers.length <= 2 || isTiebreaker) return;
+
+        activePlayers.sort((a, b) => a.points - b.points);
+
+        let minPoints = activePlayers[0].points;
+        let tiedForBottom = activePlayers.filter(p => p.points === minPoints);
+
+        if (tiedForBottom.length > 1) {
+            isTiebreaker = true;
+            isRotationFinished = false;
+            
+            matches = [[tiedForBottom[0], tiedForBottom[1]]];
+            currentMatchIndex = 0;
+            selectedWinner = null;
+            
+            document.getElementById('tiebreaker-alert').style.display = 'block';
+            updateUI();
+        } else {
+            let eliminated = activePlayers.shift(); 
+            showEliminationScreen(eliminated, "Eliminated with Lowest Score");
+        }
+    }
+
+    function resetForNextPhase() {
+        historyStack = [];
+        redoStack = [];
+        updateNavButtons();
+
+        activePlayers.forEach(p => {
+            p.points = 0;
+            p.wins = 0;
+            p.losses = 0;
+        });
+
+        currentPhase++;
+        rotationCount = 1;
+        selectedWinner = null;
+        isRotationFinished = false;
+        generateRotationMatches();
+        updateUI();
+    }
+
+    function updateProgressBar() {
+        const fill = document.getElementById('progress-bar-fill');
+        const text = document.getElementById('progress-text');
+
+        if (activePlayers.length <= 2 && isFinalsConfigured) {
+            fill.style.width = `100%`;
+            text.innerText = `Grand Finals in Progress`;
+            return;
+        }
+
+        let total = matches.length;
+        let completed = isRotationFinished ? total : currentMatchIndex;
+        let percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        fill.style.width = `${percent}%`;
+        text.innerText = `Rotation Progress: ${completed} of ${total} Matches (${percent}%)`;
+    }
+
+    function updateUI() {
+        if (isTiebreaker) {
+            document.getElementById('phase-title').innerText = "TIEBREAKER MATCH";
+            document.getElementById('match-header').innerText = "Tiebreaker Match (Loser Eliminated)";
+        } else if (activePlayers.length > 2) {
+            document.getElementById('phase-title').innerText = `Phase ${currentPhase} (${activePlayers.length} Players) - Rotation ${rotationCount}`;
+            document.getElementById('match-header').innerText = isRotationFinished ? "Rotation Complete!" : "Current Match";
+        } else {
+            document.getElementById('phase-title').innerText = `Grand Finals (${finalsTarget} Points Target)`;
+            document.getElementById('match-header').innerText = "Grand Finals Match";
+        }
+
+        // Render Standings
+        const tbody = document.getElementById('standings-body');
+        tbody.innerHTML = '';
+        
+        let sorted = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
+        
+        sorted.forEach(p => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><b>${p.name}</b></td>
+                    <td style="color:var(--accent-green); font-size:18px;"><b>${p.points}</b></td>
+                    <td>${p.wins}</td>
+                    <td>${p.losses}</td>
+                </tr>
+            `;
+        });
+
+        const matchArea = document.getElementById('match-area');
+
+        // Setup Grand Finals Target Points
+        if (activePlayers.length === 2 && !isFinalsConfigured && !isTiebreaker) {
+            matchArea.innerHTML = `
+                <div class="finals-setup-box">
+                    <h3 style="margin-top:0; color:var(--accent-yellow);">⚙️ Grand Finals Rules Setup</h3>
+                    <p style="margin-bottom:15px;">Only 2 players remain! Set the points target needed to win:</p>
+                    <div style="display:flex; gap:10px; flex-direction:column; max-width:300px; margin:0 auto;">
+                        <label style="text-align:left; font-weight:bold;">Points Target to Win:</label>
+                        <input type="number" id="finals-target-input" value="10" min="1" max="99">
+                        <button class="btn-green btn-full" style="margin-top:10px;" onclick="confirmFinalsRules()">Start Grand Finals</button>
+                    </div>
+                </div>
+            `;
+            updateProgressBar();
+            return;
+        }
+
+        if (isRotationFinished) {
+            matchArea.innerHTML = `
+                <div class="rotation-complete-box">
+                    <h3 style="margin-top:0; color:var(--accent-green);">Rotation ${rotationCount} Complete!</h3>
+                    <p style="margin-bottom:20px;">All matches for this rotation have been played. What would you like to do next?</p>
+                    <div class="score-choice-grid">
+                        <button class="btn-blue" onclick="continueAnotherRotation()">
+                            Play Another Rotation<br>
+                            <span style="font-size:12px; font-weight:normal;">(Keep current scores)</span>
+                        </button>
+                        <button class="btn-green" onclick="advancePhase()">
+                            Eliminate Lowest & Move to Next Phase<br>
+                            <span style="font-size:12px; font-weight:normal;">(Advance stage)</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            updateProgressBar();
+            return;
+        }
+
+        let p1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name);
+        let p2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name);
+
+        let actionContent = "";
+        if (selectedWinner === null) {
+            actionContent = `
+                <p style="margin: 0 0 10px 0; font-weight:bold;">Step 1: Who won the match?</p>
+                <div class="score-choice-grid">
+                    <button class="btn-green" onclick="selectWinner(1)">${p1.name}</button>
+                    <button class="btn-green" onclick="selectWinner(2)">${p2.name}</button>
+                </div>
+            `;
+        } else {
+            let winnerName = selectedWinner === 1 ? p1.name : p2.name;
+            let loserName = selectedWinner === 1 ? p2.name : p1.name;
+
+            actionContent = `
+                <p style="margin: 0 0 10px 0; font-weight:bold; color:var(--accent-green);">
+                    Step 2: What was ${winnerName}'s final score?
+                </p>
+                <div class="score-choice-grid">
+                    <button class="btn-blue" onclick="recordFinalScore(true)">
+                        2 - 0<br>
+                        <span style="font-size:12px; font-weight:normal;">(${winnerName} +3 pts)</span>
+                    </button>
+                    <button class="btn-blue" onclick="recordFinalScore(false)">
+                        2 - 1<br>
+                        <span style="font-size:12px; font-weight:normal;">(${winnerName} +2 pts | ${loserName} +1 pt)</span>
+                    </button>
+                </div>
+                <button class="btn-gray" style="margin-top:12px; font-size:12px; padding:6px 12px;" onclick="resetWinnerSelection()">← Back / Cancel</button>
+            `;
+        }
+
+        if (activePlayers.length > 2 || isTiebreaker) {
+            matchArea.innerHTML = `
+                <div class="match-container">
+                    <div class="match-players-grid">
+                        <div class="player-card">
+                            <h4>${p1.name}</h4>
+                        </div>
+                        <div class="vs-circle">VS</div>
+                        <div class="player-card">
+                            <h4>${p2.name}</h4>
+                        </div>
+                    </div>
+                    
+                    <div class="action-box">
+                        ${actionContent}
+                    </div>
+                </div>
+            `;
+        } else {
+            // Grand Finals Match Area (Points Target Mode Only)
+            matchArea.innerHTML = `
+                <div class="match-container">
+                    <div class="match-players-grid">
+                        <div class="player-card">
+                            <h4>${p1.name}</h4>
+                            <p style="font-size:18px; margin:5px 0; color:var(--accent-green);"><b>${p1.points} / ${finalsTarget} Pts</b></p>
+                        </div>
+                        <div class="vs-circle">VS</div>
+                        <div class="player-card">
+                            <h4>${p2.name}</h4>
+                            <p style="font-size:18px; margin:5px 0; color:var(--accent-green);"><b>${p2.points} / ${finalsTarget} Pts</b></p>
+                        </div>
+                    </div>
+                    
+                    <div class="action-box">
+                        ${actionContent}
+                    </div>
+                </div>
+            `;
+        }
+
+        updateProgressBar();
+    }
+</script>
+
+</body>
+</html>
