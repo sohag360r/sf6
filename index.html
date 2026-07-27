@@ -14,7 +14,7 @@
             --accent-blue: #1e90ff;
             --text: #ffffff;
             --subtext: #a4b0be;
-            --overlay-bg-alpha: 0.85; /* Dynamic Transparency Variable */
+            --overlay-bg-alpha: 0.85;
         }
 
         html, body {
@@ -97,9 +97,7 @@
             flex: 1;
         }
 
-        input[type="range"] {
-            cursor: pointer;
-        }
+        input[type="range"] { cursor: pointer; }
 
         button {
             background-color: var(--accent);
@@ -250,6 +248,22 @@
             text-shadow: 0 1px 2px #000;
         }
 
+        .rotation-complete-panel {
+            background-color: #1e1e24;
+            border: 2px solid var(--accent-green);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .option-buttons-flex {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
         /* ------------------------------------------------------------- */
         /* STREAM OVERLAY MODE STYLES                                    */
         /* ------------------------------------------------------------- */
@@ -260,7 +274,8 @@
         body.overlay-mode #match-header,
         body.overlay-mode .action-box,
         body.overlay-mode .nav-bar,
-        body.overlay-mode .progress-container { 
+        body.overlay-mode .progress-container,
+        body.overlay-mode .rotation-complete-panel { 
             display: none !important; 
         }
 
@@ -269,7 +284,6 @@
             padding: 0;
         }
 
-        /* DYNAMIC TRANSPARENCY APPLIED HERE */
         body.overlay-mode .card {
             background-color: rgba(18, 18, 20, var(--overlay-bg-alpha)) !important;
             border: 2px solid var(--accent) !important;
@@ -364,6 +378,7 @@
         <table class="standings-table">
             <thead>
                 <tr>
+                    <th>Rank</th>
                     <th>Player</th>
                     <th>Points</th>
                     <th>Wins</th>
@@ -395,7 +410,6 @@
     let matches = [];
     let currentMatchIndex = 0;
     let rotationCount = 1;
-    let isTiebreaker = false;
     let selectedWinner = null;
     let isRotationFinished = false;
     let isTournamentStarted = false;
@@ -404,8 +418,6 @@
     let historyStack = [];
     let redoStack = [];
 
-    let isFinalsConfigured = false;
-    let finalsTarget = 10;
     let isOverlayView = false;
 
     // BROADCAST CHANNEL FOR GH PAGES REAL-TIME SYNC
@@ -426,12 +438,9 @@
             matches,
             currentMatchIndex,
             rotationCount,
-            isTiebreaker,
             selectedWinner,
             isRotationFinished,
             isTournamentStarted,
-            isFinalsConfigured,
-            finalsTarget,
             overlayAlpha
         };
         localStorage.setItem('sf6_tournament_state', JSON.stringify(state));
@@ -455,12 +464,9 @@
         matches = state.matches;
         currentMatchIndex = state.currentMatchIndex;
         rotationCount = state.rotationCount;
-        isTiebreaker = state.isTiebreaker;
         selectedWinner = state.selectedWinner;
         isRotationFinished = state.isRotationFinished;
         isTournamentStarted = state.isTournamentStarted;
-        isFinalsConfigured = state.isFinalsConfigured;
-        finalsTarget = state.finalsTarget;
 
         if (state.overlayAlpha !== undefined) {
             overlayAlpha = state.overlayAlpha;
@@ -526,7 +532,9 @@
             activePlayers: JSON.parse(JSON.stringify(activePlayers)),
             currentMatchIndex: currentMatchIndex,
             isRotationFinished: isRotationFinished,
-            selectedWinner: selectedWinner
+            selectedWinner: selectedWinner,
+            rotationCount: rotationCount,
+            currentPhase: currentPhase
         };
         historyStack.push(state);
         redoStack = []; 
@@ -540,7 +548,9 @@
             activePlayers: JSON.parse(JSON.stringify(activePlayers)),
             currentMatchIndex: currentMatchIndex,
             isRotationFinished: isRotationFinished,
-            selectedWinner: selectedWinner
+            selectedWinner: selectedWinner,
+            rotationCount: rotationCount,
+            currentPhase: currentPhase
         };
         redoStack.push(currentState);
 
@@ -549,6 +559,8 @@
         currentMatchIndex = previousState.currentMatchIndex;
         isRotationFinished = previousState.isRotationFinished;
         selectedWinner = previousState.selectedWinner;
+        rotationCount = previousState.rotationCount;
+        currentPhase = previousState.currentPhase;
 
         updateNavButtons();
         updateUI();
@@ -561,7 +573,9 @@
             activePlayers: JSON.parse(JSON.stringify(activePlayers)),
             currentMatchIndex: currentMatchIndex,
             isRotationFinished: isRotationFinished,
-            selectedWinner: selectedWinner
+            selectedWinner: selectedWinner,
+            rotationCount: rotationCount,
+            currentPhase: currentPhase
         };
         historyStack.push(currentState);
 
@@ -570,6 +584,8 @@
         currentMatchIndex = nextState.currentMatchIndex;
         isRotationFinished = nextState.isRotationFinished;
         selectedWinner = nextState.selectedWinner;
+        rotationCount = nextState.rotationCount;
+        currentPhase = nextState.currentPhase;
 
         updateNavButtons();
         updateUI();
@@ -624,6 +640,24 @@
         }
     }
 
+    function startNextRotation() {
+        saveState();
+        rotationCount++;
+        generateRotationMatches();
+        updateUI();
+    }
+
+    function advanceTopPlayers(topCount) {
+        saveState();
+        let sorted = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
+        activePlayers = sorted.slice(0, topCount);
+        
+        currentPhase++;
+        rotationCount = 1;
+        generateRotationMatches();
+        updateUI();
+    }
+
     function selectWinner(playerIndex) {
         selectedWinner = playerIndex;
         updateUI();
@@ -664,6 +698,10 @@
             }
             updateUI();
         } else {
+            currentMatchIndex++;
+            if (currentMatchIndex >= matches.length) {
+                isRotationFinished = true;
+            }
             updateUI();
         }
     }
@@ -683,12 +721,10 @@
     function updateUI(shouldBroadcast = true) {
         if (!isTournamentStarted) return;
 
-        if (isTiebreaker) {
-            document.getElementById('phase-title').innerText = "TIEBREAKER MATCH";
-        } else if (activePlayers.length > 2) {
+        if (activePlayers.length > 2) {
             document.getElementById('phase-title').innerText = `Phase ${currentPhase} (${activePlayers.length} Players) - Rotation ${rotationCount}`;
         } else {
-            document.getElementById('phase-title').innerText = `Grand Finals`;
+            document.getElementById('phase-title').innerText = `Grand Finals (Top 2)`;
         }
 
         const tbody = document.getElementById('standings-body');
@@ -696,9 +732,10 @@
         
         let sorted = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
         
-        sorted.forEach(p => {
+        sorted.forEach((p, idx) => {
             tbody.innerHTML += `
                 <tr>
+                    <td><b>#${idx + 1}</b></td>
                     <td><b>${p.name}</b></td>
                     <td style="color:var(--accent-green); font-size:18px;"><b>${p.points}</b></td>
                     <td>${p.wins}</td>
@@ -709,10 +746,33 @@
 
         const matchArea = document.getElementById('match-area');
 
+        // IF ROTATION IS COMPLETE, RENDER THE CONTINUING CONTROL OPTIONS
         if (isRotationFinished) {
+            let nextOptionsHTML = '';
+
+            if (activePlayers.length > 2) {
+                let halfPlayers = Math.max(2, Math.floor(activePlayers.length / 2));
+                nextOptionsHTML = `
+                    <div class="option-buttons-flex">
+                        <button class="btn-green" onclick="startNextRotation()">🔁 Start Rotation ${rotationCount + 1}</button>
+                        ${activePlayers.length > 3 ? `<button class="btn-blue" onclick="advanceTopPlayers(${halfPlayers})">✂️ Advance Top ${halfPlayers} Players</button>` : ''}
+                        <button class="btn-blue" onclick="advanceTopPlayers(2)">🏆 Advance Top 2 to Finals</button>
+                    </div>
+                `;
+            } else {
+                nextOptionsHTML = `
+                    <p style="color:var(--accent-yellow); margin-top:10px;"><b>Finals Rotation Complete!</b></p>
+                    <div class="option-buttons-flex">
+                        <button class="btn-green" onclick="startNextRotation()">🔁 Play Another Match</button>
+                    </div>
+                `;
+            }
+
             matchArea.innerHTML = `
-                <div style="text-align:center; padding: 20px;">
-                    <h3 style="color:var(--accent-green); margin:0;">Rotation Complete!</h3>
+                <div class="rotation-complete-panel">
+                    <h3 style="color:var(--accent-green); margin:0 0 10px 0;">✅ Rotation ${rotationCount} Complete!</h3>
+                    <p style="margin:0; color:var(--subtext);">Select how you want to proceed:</p>
+                    ${nextOptionsHTML}
                 </div>
             `;
             updateProgressBar();
