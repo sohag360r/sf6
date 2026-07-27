@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Street Fighter 6 Tournament Tracker</title>
+    <title>SF6 Tournament Overlay & Control Panel</title>
     <style>
         :root {
             --bg: #121214;
@@ -14,21 +14,44 @@
             --accent-blue: #1e90ff;
             --text: #ffffff;
             --subtext: #a4b0be;
+            --overlay-bg-alpha: 0.85; /* Dynamic Transparency Variable */
         }
 
-        body {
+        html, body {
+            background-color: transparent !important;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
             color: var(--text);
             margin: 0;
-            padding: 20px;
+            padding: 10px;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mode-toggle-bar {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            background: rgba(30, 30, 36, 0.9);
+            padding: 10px 15px;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        .opacity-control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
         }
 
         .container {
             width: 100%;
             max-width: 850px;
+            transition: all 0.3s ease;
         }
 
         .header-title {
@@ -36,26 +59,19 @@
             color: var(--accent);
             text-transform: uppercase;
             letter-spacing: 1px;
-            margin-bottom: 5px;
-        }
-
-        .edit-title-btn {
-            background: none;
-            border: none;
-            color: var(--subtext);
-            cursor: pointer;
-            text-decoration: underline;
-            font-size: 14px;
-            display: block;
-            margin: 0 auto 20px auto;
+            margin-bottom: 15px;
+            display: none;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
         }
 
         .card {
-            background-color: var(--card-bg);
+            background-color: rgba(30, 30, 36, 0.95);
+            backdrop-filter: blur(8px);
             padding: 20px;
             border-radius: 8px;
             margin-bottom: 20px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         .input-group {
@@ -71,7 +87,7 @@
             align-items: center;
         }
 
-        input[type="text"], input[type="number"], select {
+        input[type="text"], input[type="number"] {
             padding: 10px;
             border-radius: 4px;
             border: 1px solid #333;
@@ -79,6 +95,10 @@
             color: white;
             font-size: 16px;
             flex: 1;
+        }
+
+        input[type="range"] {
+            cursor: pointer;
         }
 
         button {
@@ -102,6 +122,24 @@
         .btn-full { width: 100%; padding: 12px; margin-top: 10px; }
         .btn-remove { background-color: #ff4757; padding: 10px 15px; }
 
+        .setup-step { display: none; }
+        .setup-step.active { display: block; }
+
+        .step-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #444;
+        }
+        .dot.active { background-color: var(--accent-blue); }
+
         .nav-bar {
             display: flex;
             justify-content: space-between;
@@ -118,18 +156,19 @@
         .standings-table th, .standings-table td {
             padding: 10px;
             text-align: center;
-            border-bottom: 1px solid #333;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         }
 
-        .standings-table th { background-color: #2f3542; }
+        .standings-table th { background-color: rgba(47, 53, 66, 0.8); }
 
         .match-container {
-            background-color: #2f3542;
+            background-color: rgba(47, 53, 66, 0.9);
             border-radius: 8px;
             padding: 20px;
             display: flex;
             flex-direction: column;
             gap: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
         .match-players-grid {
@@ -180,47 +219,13 @@
             margin-top: 10px;
         }
 
-        .tiebreaker-banner {
-            background-color: var(--accent-yellow);
-            color: #000;
-            padding: 10px;
-            border-radius: 4px;
-            text-align: center;
-            font-weight: bold;
-            margin-bottom: 15px;
-            display: none;
-        }
-
-        .rotation-complete-box, .finals-setup-box, .winner-card, .elimination-card {
-            background-color: #1e1e24;
-            border: 2px solid var(--accent-green);
-            padding: 30px 20px;
-            border-radius: 8px;
-            text-align: center;
-        }
-
-        .winner-card {
-            border-color: var(--accent-yellow);
-        }
-
-        .elimination-card {
-            border-color: var(--accent);
-        }
-
-        .big-icon {
-            font-size: 60px;
-            margin-bottom: 10px;
-        }
-
-        /* PROGRESS BAR STYLES */
         .progress-container {
             margin-top: 15px;
-            background-color: #2f3542;
+            background-color: rgba(47, 53, 66, 0.8);
             border-radius: 20px;
             overflow: hidden;
             height: 22px;
             position: relative;
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
         }
 
         .progress-bar-fill {
@@ -244,51 +249,118 @@
             color: #fff;
             text-shadow: 0 1px 2px #000;
         }
+
+        /* ------------------------------------------------------------- */
+        /* STREAM OVERLAY MODE STYLES                                    */
+        /* ------------------------------------------------------------- */
+        body.overlay-mode .mode-toggle-bar,
+        body.overlay-mode #setup-card,
+        body.overlay-mode #standings-header,
+        body.overlay-mode .standings-table,
+        body.overlay-mode #match-header,
+        body.overlay-mode .action-box,
+        body.overlay-mode .nav-bar,
+        body.overlay-mode .progress-container { 
+            display: none !important; 
+        }
+
+        body.overlay-mode .container {
+            max-width: 100% !important;
+            padding: 0;
+        }
+
+        /* DYNAMIC TRANSPARENCY APPLIED HERE */
+        body.overlay-mode .card {
+            background-color: rgba(18, 18, 20, var(--overlay-bg-alpha)) !important;
+            border: 2px solid var(--accent) !important;
+            padding: 10px 20px !important;
+            margin: 0 !important;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.9);
+        }
+
+        body.overlay-mode .match-container {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+        }
+
+        body.overlay-mode .player-card {
+            background-color: rgba(30, 30, 36, var(--overlay-bg-alpha)) !important;
+            border: 1px solid var(--accent-blue);
+            padding: 10px 20px;
+        }
+
+        body.overlay-mode .player-card h4 {
+            font-size: 22px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        body.overlay-mode #phase-title {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-yellow);
+            margin-bottom: 10px;
+        }
     </style>
 </head>
 <body>
 
+<div class="mode-toggle-bar">
+    <div class="opacity-control-group">
+        <label for="bg-alpha-slider"><b>Overlay Opacity:</b></label>
+        <input type="range" id="bg-alpha-slider" min="0" max="1" step="0.05" value="0.85" oninput="changeOpacity(this.value)">
+        <span id="opacity-val-text">85%</span>
+    </div>
+    <button class="btn-gray" id="toggle-view-btn" onclick="toggleOverlayView()">👁️ Switch to Stream Overlay Mode</button>
+</div>
+
 <div class="container">
     <h1 id="tournament-title" class="header-title">SF6 Tournament</h1>
-    <button id="edit-title-btn" class="edit-title-btn" onclick="editTitle()">Edit Tournament Name</button>
 
     <!-- SETUP PHASE -->
     <div id="setup-card" class="card">
-        <h2 style="text-align:center;">Setup Tournament</h2>
-        <div class="input-group">
-            <label>Tournament Name:</label>
-            <input type="text" id="t-name-input" value="SF6 Local Championship">
-            
-            <label style="margin-top: 10px;">Players:</label>
-            <div id="player-inputs-container">
-                <div class="player-input-row">
-                    <input type="text" class="player-input" value="Player 1" placeholder="Player 1">
-                </div>
-                <div class="player-input-row" style="margin-top:8px;">
-                    <input type="text" class="player-input" value="Player 2" placeholder="Player 2">
-                </div>
-                <div class="player-input-row" style="margin-top:8px;">
-                    <input type="text" class="player-input" value="Player 3" placeholder="Player 3">
-                </div>
-                <div class="player-input-row" style="margin-top:8px;">
-                    <input type="text" class="player-input" value="Player 4" placeholder="Player 4">
-                </div>
-                <div class="player-input-row" style="margin-top:8px;">
-                    <input type="text" class="player-input" value="Player 5" placeholder="Player 5">
-                </div>
-            </div>
+        <div class="step-dots">
+            <div class="dot active" id="dot-1"></div>
+            <div class="dot" id="dot-2"></div>
         </div>
 
-        <button class="btn-blue" style="width: 100%; margin-bottom: 10px;" onclick="addPlayerInput()">+ Add Another Player</button>
-        <button class="btn-full btn-green" onclick="startTournament()">Start Tournament</button>
+        <div id="setup-step-1" class="setup-step active">
+            <h2 style="text-align:center;">Tournament Setup</h2>
+            <div class="input-group">
+                <label>Tournament Name:</label>
+                <input type="text" id="t-name-input" placeholder="Enter Tournament Name...">
+            </div>
+            <button class="btn-full btn-blue" onclick="goToSetupStep(2)">Next: Enter Player Names →</button>
+        </div>
+
+        <div id="setup-step-2" class="setup-step">
+            <h2 style="text-align:center;">Player Names</h2>
+            <div class="input-group">
+                <label>Enter names for each player:</label>
+                <div id="player-inputs-container">
+                    <div class="player-input-row">
+                        <input type="text" class="player-input" value="Player 1" placeholder="Player 1">
+                    </div>
+                    <div class="player-input-row" style="margin-top:8px;">
+                        <input type="text" class="player-input" value="Player 2" placeholder="Player 2">
+                    </div>
+                </div>
+            </div>
+            <button class="btn-blue" style="width: 100%; margin-bottom: 10px;" onclick="addPlayerInput()">+ Add Another Player</button>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn-gray" style="flex:1;" onclick="goToSetupStep(1)">← Back</button>
+                <button class="btn-green" style="flex:2;" onclick="startTournament()">Start Tournament 🚀</button>
+            </div>
+        </div>
     </div>
 
     <!-- MAIN TOURNAMENT AREA -->
     <div id="tournament-card" class="card" style="display: none;">
-        <h2 id="phase-title" style="text-align: center;">Phase 1</h2>
-        <div id="tiebreaker-alert" class="tiebreaker-banner">TIEBREAKER MATCH REQUIRED!</div>
+        <h2 id="phase-title" style="text-align: center; margin-top: 0px;">Phase 1</h2>
 
-        <h3>Current Standings</h3>
+        <h3 id="standings-header">Current Standings</h3>
         <table class="standings-table">
             <thead>
                 <tr>
@@ -301,53 +373,18 @@
             <tbody id="standings-body"></tbody>
         </table>
 
-        <h3 style="margin-top:25px;" id="match-header">Current Match</h3>
+        <h3 style="margin-top:20px;" id="match-header">Current Match</h3>
         <div id="match-area"></div>
 
-        <!-- UNDO/REDO NAV AT BOTTOM -->
         <div class="nav-bar">
             <button id="btn-undo" class="btn-gray" onclick="undoLastMatch()" disabled>← Back (Undo Match)</button>
             <button id="btn-redo" class="btn-gray" onclick="redoNextMatch()" disabled>Next (Redo) →</button>
         </div>
 
-        <!-- PROGRESS BAR -->
         <div class="progress-container" id="progress-container">
             <div class="progress-bar-fill" id="progress-bar-fill"></div>
             <div class="progress-text" id="progress-text">Match 0 of 0 (0%)</div>
         </div>
-    </div>
-
-    <!-- ELIMINATION DISPLAY CARD -->
-    <div id="elimination-card" class="card elimination-card" style="display: none;">
-        <div class="big-icon">❌</div>
-        <h1 style="color:var(--accent); margin:0 0 10px 0;">PLAYER ELIMINATED</h1>
-        <h2 id="eliminated-player-name" style="font-size: 36px; color: var(--text); margin: 0 0 10px 0;">Player Name</h2>
-        <p id="eliminated-player-reason" style="color: var(--subtext); font-size: 18px; margin-bottom: 25px;">Eliminated with lowest score</p>
-
-        <button class="btn-green btn-full" onclick="confirmEliminationAndContinue()">Continue to Next Phase</button>
-    </div>
-
-    <!-- WINNER DISPLAY CARD -->
-    <div id="winner-card" class="card winner-card" style="display: none;">
-        <div class="big-icon">🏆</div>
-        <h1 style="color:var(--accent-yellow); margin:0 0 10px 0;">TOURNAMENT CHAMPION</h1>
-        <h2 id="champion-name" style="font-size: 36px; color: var(--text); margin: 0 0 20px 0;">Player Name</h2>
-        <p id="champion-details" style="color: var(--subtext); font-size: 18px;">Victory Details</p>
-
-        <h3 style="margin-top:30px;">Final Standings</h3>
-        <table class="standings-table" style="margin-bottom: 25px;">
-            <thead>
-                <tr>
-                    <th>Player</th>
-                    <th>Points</th>
-                    <th>Wins</th>
-                    <th>Losses</th>
-                </tr>
-            </thead>
-            <tbody id="final-standings-body"></tbody>
-        </table>
-
-        <button class="btn-green btn-full" onclick="location.reload()">Start New Tournament</button>
     </div>
 </div>
 
@@ -361,22 +398,104 @@
     let isTiebreaker = false;
     let selectedWinner = null;
     let isRotationFinished = false;
+    let isTournamentStarted = false;
+    let overlayAlpha = 0.85;
 
-    // HISTORY FOR BACK / NEXT BUTTONS
     let historyStack = [];
     let redoStack = [];
 
-    // GRAND FINALS CONFIG
     let isFinalsConfigured = false;
     let finalsTarget = 10;
+    let isOverlayView = false;
 
-    function editTitle() {
-        let newTitle = prompt("Enter new tournament name:", tournamentName);
-        if (newTitle) {
-            tournamentName = newTitle;
-            document.getElementById('tournament-title').innerText = tournamentName;
-            document.getElementById('t-name-input').value = tournamentName;
+    // BROADCAST CHANNEL FOR GH PAGES REAL-TIME SYNC
+    const syncChannel = new BroadcastChannel('sf6_tournament_channel');
+
+    function changeOpacity(val) {
+        overlayAlpha = parseFloat(val);
+        document.documentElement.style.setProperty('--overlay-bg-alpha', overlayAlpha);
+        document.getElementById('opacity-val-text').innerText = `${Math.round(overlayAlpha * 100)}%`;
+        broadcastState();
+    }
+
+    function broadcastState() {
+        const state = {
+            tournamentName,
+            activePlayers,
+            currentPhase,
+            matches,
+            currentMatchIndex,
+            rotationCount,
+            isTiebreaker,
+            selectedWinner,
+            isRotationFinished,
+            isTournamentStarted,
+            isFinalsConfigured,
+            finalsTarget,
+            overlayAlpha
+        };
+        localStorage.setItem('sf6_tournament_state', JSON.stringify(state));
+        syncChannel.postMessage(state);
+    }
+
+    syncChannel.onmessage = (event) => {
+        loadStateFromStorage(event.data);
+    };
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'sf6_tournament_state' && e.newValue) {
+            loadStateFromStorage(JSON.parse(e.newValue));
         }
+    });
+
+    function loadStateFromStorage(state) {
+        tournamentName = state.tournamentName;
+        activePlayers = state.activePlayers;
+        currentPhase = state.currentPhase;
+        matches = state.matches;
+        currentMatchIndex = state.currentMatchIndex;
+        rotationCount = state.rotationCount;
+        isTiebreaker = state.isTiebreaker;
+        selectedWinner = state.selectedWinner;
+        isRotationFinished = state.isRotationFinished;
+        isTournamentStarted = state.isTournamentStarted;
+        isFinalsConfigured = state.isFinalsConfigured;
+        finalsTarget = state.finalsTarget;
+
+        if (state.overlayAlpha !== undefined) {
+            overlayAlpha = state.overlayAlpha;
+            document.documentElement.style.setProperty('--overlay-bg-alpha', overlayAlpha);
+            document.getElementById('bg-alpha-slider').value = overlayAlpha;
+            document.getElementById('opacity-val-text').innerText = `${Math.round(overlayAlpha * 100)}%`;
+        }
+
+        if (isTournamentStarted) {
+            document.getElementById('setup-card').style.display = 'none';
+            document.getElementById('tournament-card').style.display = 'block';
+            document.getElementById('tournament-title').innerText = tournamentName;
+            document.getElementById('tournament-title').style.display = isOverlayView ? 'none' : 'block';
+        }
+        updateUI(false);
+    }
+
+    function toggleOverlayView() {
+        isOverlayView = !isOverlayView;
+        if (isOverlayView) {
+            document.body.classList.add('overlay-mode');
+            document.getElementById('toggle-view-btn').innerText = "🎛️ Switch to Control Mode";
+        } else {
+            document.body.classList.remove('overlay-mode');
+            document.getElementById('toggle-view-btn').innerText = "👁️ Switch to Stream Overlay Mode";
+        }
+        updateUI(false);
+    }
+
+    function goToSetupStep(stepNum) {
+        document.querySelectorAll('.setup-step').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+
+        document.getElementById(`setup-step-${stepNum}`).classList.add('active');
+        document.getElementById(`dot-${stepNum}`).classList.add('active');
     }
 
     function addPlayerInput() {
@@ -395,10 +514,10 @@
 
     function removePlayerInput(btn) {
         const container = document.getElementById('player-inputs-container');
-        if (container.querySelectorAll('.player-input-row').length > 3) {
+        if (container.querySelectorAll('.player-input-row').length > 2) {
             btn.parentElement.remove();
         } else {
-            alert("A tournament requires at least 3 players.");
+            alert("A tournament requires at least 2 players.");
         }
     }
 
@@ -462,9 +581,11 @@
     }
 
     function startTournament() {
-        tournamentName = document.getElementById('t-name-input').value || "SF6 Tournament";
-        document.getElementById('tournament-title').innerText = tournamentName;
-        document.getElementById('edit-title-btn').style.display = 'none';
+        tournamentName = document.getElementById('t-name-input').value.trim() || "SF6 Tournament";
+        
+        const titleElem = document.getElementById('tournament-title');
+        titleElem.innerText = tournamentName;
+        titleElem.style.display = 'block';
 
         const inputs = document.querySelectorAll('.player-input');
         activePlayers = [];
@@ -474,11 +595,12 @@
             activePlayers.push({ name: name, points: 0, wins: 0, losses: 0 });
         });
 
-        if (activePlayers.length < 3) {
-            alert("Please enter at least 3 players to start!");
+        if (activePlayers.length < 2) {
+            alert("Please enter at least 2 players to start!");
             return;
         }
 
+        isTournamentStarted = true;
         document.getElementById('setup-card').style.display = 'none';
         document.getElementById('tournament-card').style.display = 'block';
 
@@ -512,12 +634,6 @@
         updateUI();
     }
 
-    function confirmFinalsRules() {
-        finalsTarget = parseInt(document.getElementById('finals-target-input').value) || 10;
-        isFinalsConfigured = true;
-        updateUI();
-    }
-
     function recordFinalScore(isSweep) {
         saveState();
 
@@ -526,14 +642,6 @@
 
         let winner = selectedWinner === 1 ? p1 : p2;
         let loser = selectedWinner === 1 ? p2 : p1;
-
-        if (isTiebreaker) {
-            showEliminationScreen(loser, "Lost Tiebreaker Match");
-            activePlayers = activePlayers.filter(p => p !== loser);
-            isTiebreaker = false;
-            document.getElementById('tiebreaker-alert').style.display = 'none';
-            return;
-        }
 
         if (isSweep) {
             winner.points += 3;
@@ -556,113 +664,13 @@
             }
             updateUI();
         } else {
-            // Grand Finals Logic (Points Target)
-            if (winner.points >= finalsTarget) {
-                showWinnerScreen(winner, `Reached Target of ${finalsTarget} Points`);
-                return;
-            }
             updateUI();
         }
-    }
-
-    function showEliminationScreen(player, reason) {
-        document.getElementById('tournament-card').style.display = 'none';
-        document.getElementById('elimination-card').style.display = 'block';
-        
-        document.getElementById('eliminated-player-name').innerText = player.name;
-        document.getElementById('eliminated-player-reason').innerText = `${reason} (Points: ${player.points})`;
-    }
-
-    function confirmEliminationAndContinue() {
-        document.getElementById('elimination-card').style.display = 'none';
-        document.getElementById('tournament-card').style.display = 'block';
-        resetForNextPhase();
-    }
-
-    function showWinnerScreen(winner, criteria) {
-        document.getElementById('tournament-card').style.display = 'none';
-        document.getElementById('winner-card').style.display = 'block';
-        
-        document.getElementById('champion-name').innerText = winner.name;
-        document.getElementById('champion-details').innerText = `Victory achieved via ${criteria}!`;
-
-        const tbody = document.getElementById('final-standings-body');
-        tbody.innerHTML = '';
-        let sorted = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
-        
-        sorted.forEach(p => {
-            tbody.innerHTML += `
-                <tr>
-                    <td><b>${p.name}</b></td>
-                    <td style="color:var(--accent-green); font-size:18px;"><b>${p.points}</b></td>
-                    <td>${p.wins}</td>
-                    <td>${p.losses}</td>
-                </tr>
-            `;
-        });
-    }
-
-    function continueAnotherRotation() {
-        historyStack = [];
-        redoStack = [];
-        updateNavButtons();
-        rotationCount++;
-        generateRotationMatches();
-        updateUI();
-    }
-
-    function advancePhase() {
-        if (activePlayers.length <= 2 || isTiebreaker) return;
-
-        activePlayers.sort((a, b) => a.points - b.points);
-
-        let minPoints = activePlayers[0].points;
-        let tiedForBottom = activePlayers.filter(p => p.points === minPoints);
-
-        if (tiedForBottom.length > 1) {
-            isTiebreaker = true;
-            isRotationFinished = false;
-            
-            matches = [[tiedForBottom[0], tiedForBottom[1]]];
-            currentMatchIndex = 0;
-            selectedWinner = null;
-            
-            document.getElementById('tiebreaker-alert').style.display = 'block';
-            updateUI();
-        } else {
-            let eliminated = activePlayers.shift(); 
-            showEliminationScreen(eliminated, "Eliminated with Lowest Score");
-        }
-    }
-
-    function resetForNextPhase() {
-        historyStack = [];
-        redoStack = [];
-        updateNavButtons();
-
-        activePlayers.forEach(p => {
-            p.points = 0;
-            p.wins = 0;
-            p.losses = 0;
-        });
-
-        currentPhase++;
-        rotationCount = 1;
-        selectedWinner = null;
-        isRotationFinished = false;
-        generateRotationMatches();
-        updateUI();
     }
 
     function updateProgressBar() {
         const fill = document.getElementById('progress-bar-fill');
         const text = document.getElementById('progress-text');
-
-        if (activePlayers.length <= 2 && isFinalsConfigured) {
-            fill.style.width = `100%`;
-            text.innerText = `Grand Finals in Progress`;
-            return;
-        }
 
         let total = matches.length;
         let completed = isRotationFinished ? total : currentMatchIndex;
@@ -672,19 +680,17 @@
         text.innerText = `Rotation Progress: ${completed} of ${total} Matches (${percent}%)`;
     }
 
-    function updateUI() {
+    function updateUI(shouldBroadcast = true) {
+        if (!isTournamentStarted) return;
+
         if (isTiebreaker) {
             document.getElementById('phase-title').innerText = "TIEBREAKER MATCH";
-            document.getElementById('match-header').innerText = "Tiebreaker Match (Loser Eliminated)";
         } else if (activePlayers.length > 2) {
             document.getElementById('phase-title').innerText = `Phase ${currentPhase} (${activePlayers.length} Players) - Rotation ${rotationCount}`;
-            document.getElementById('match-header').innerText = isRotationFinished ? "Rotation Complete!" : "Current Match";
         } else {
-            document.getElementById('phase-title').innerText = `Grand Finals (${finalsTarget} Points Target)`;
-            document.getElementById('match-header').innerText = "Grand Finals Match";
+            document.getElementById('phase-title').innerText = `Grand Finals`;
         }
 
-        // Render Standings
         const tbody = document.getElementById('standings-body');
         tbody.innerHTML = '';
         
@@ -703,41 +709,14 @@
 
         const matchArea = document.getElementById('match-area');
 
-        // Setup Grand Finals Target Points
-        if (activePlayers.length === 2 && !isFinalsConfigured && !isTiebreaker) {
-            matchArea.innerHTML = `
-                <div class="finals-setup-box">
-                    <h3 style="margin-top:0; color:var(--accent-yellow);">⚙️ Grand Finals Rules Setup</h3>
-                    <p style="margin-bottom:15px;">Only 2 players remain! Set the points target needed to win:</p>
-                    <div style="display:flex; gap:10px; flex-direction:column; max-width:300px; margin:0 auto;">
-                        <label style="text-align:left; font-weight:bold;">Points Target to Win:</label>
-                        <input type="number" id="finals-target-input" value="10" min="1" max="99">
-                        <button class="btn-green btn-full" style="margin-top:10px;" onclick="confirmFinalsRules()">Start Grand Finals</button>
-                    </div>
-                </div>
-            `;
-            updateProgressBar();
-            return;
-        }
-
         if (isRotationFinished) {
             matchArea.innerHTML = `
-                <div class="rotation-complete-box">
-                    <h3 style="margin-top:0; color:var(--accent-green);">Rotation ${rotationCount} Complete!</h3>
-                    <p style="margin-bottom:20px;">All matches for this rotation have been played. What would you like to do next?</p>
-                    <div class="score-choice-grid">
-                        <button class="btn-blue" onclick="continueAnotherRotation()">
-                            Play Another Rotation<br>
-                            <span style="font-size:12px; font-weight:normal;">(Keep current scores)</span>
-                        </button>
-                        <button class="btn-green" onclick="advancePhase()">
-                            Eliminate Lowest & Move to Next Phase<br>
-                            <span style="font-size:12px; font-weight:normal;">(Advance stage)</span>
-                        </button>
-                    </div>
+                <div style="text-align:center; padding: 20px;">
+                    <h3 style="color:var(--accent-green); margin:0;">Rotation Complete!</h3>
                 </div>
             `;
             updateProgressBar();
+            if (shouldBroadcast) broadcastState();
             return;
         }
 
@@ -763,60 +742,41 @@
                 </p>
                 <div class="score-choice-grid">
                     <button class="btn-blue" onclick="recordFinalScore(true)">
-                        2 - 0<br>
-                        <span style="font-size:12px; font-weight:normal;">(${winnerName} +3 pts)</span>
+                        2 - 0<br><span style="font-size:12px;">(${winnerName} +3 pts)</span>
                     </button>
                     <button class="btn-blue" onclick="recordFinalScore(false)">
-                        2 - 1<br>
-                        <span style="font-size:12px; font-weight:normal;">(${winnerName} +2 pts | ${loserName} +1 pt)</span>
+                        2 - 1<br><span style="font-size:12px;">(${winnerName} +2 pts | ${loserName} +1 pt)</span>
                     </button>
                 </div>
-                <button class="btn-gray" style="margin-top:12px; font-size:12px; padding:6px 12px;" onclick="resetWinnerSelection()">← Back / Cancel</button>
+                <button class="btn-gray" style="margin-top:12px; font-size:12px; padding:6px 12px;" onclick="resetWinnerSelection()">← Back</button>
             `;
         }
 
-        if (activePlayers.length > 2 || isTiebreaker) {
-            matchArea.innerHTML = `
-                <div class="match-container">
-                    <div class="match-players-grid">
-                        <div class="player-card">
-                            <h4>${p1.name}</h4>
-                        </div>
-                        <div class="vs-circle">VS</div>
-                        <div class="player-card">
-                            <h4>${p2.name}</h4>
-                        </div>
+        matchArea.innerHTML = `
+            <div class="match-container">
+                <div class="match-players-grid">
+                    <div class="player-card">
+                        <h4>${p1.name}</h4>
+                        <p style="margin: 5px 0 0 0; color:var(--accent-green); font-size:16px;"><b>${p1.points} Pts</b></p>
                     </div>
-                    
-                    <div class="action-box">
-                        ${actionContent}
+                    <div class="vs-circle">VS</div>
+                    <div class="player-card">
+                        <h4>${p2.name}</h4>
+                        <p style="margin: 5px 0 0 0; color:var(--accent-green); font-size:16px;"><b>${p2.points} Pts</b></p>
                     </div>
                 </div>
-            `;
-        } else {
-            // Grand Finals Match Area (Points Target Mode Only)
-            matchArea.innerHTML = `
-                <div class="match-container">
-                    <div class="match-players-grid">
-                        <div class="player-card">
-                            <h4>${p1.name}</h4>
-                            <p style="font-size:18px; margin:5px 0; color:var(--accent-green);"><b>${p1.points} / ${finalsTarget} Pts</b></p>
-                        </div>
-                        <div class="vs-circle">VS</div>
-                        <div class="player-card">
-                            <h4>${p2.name}</h4>
-                            <p style="font-size:18px; margin:5px 0; color:var(--accent-green);"><b>${p2.points} / ${finalsTarget} Pts</b></p>
-                        </div>
-                    </div>
-                    
-                    <div class="action-box">
-                        ${actionContent}
-                    </div>
-                </div>
-            `;
-        }
+                <div class="action-box">${actionContent}</div>
+            </div>
+        `;
 
         updateProgressBar();
+        if (shouldBroadcast) broadcastState();
+    }
+
+    // Startup check
+    const saved = localStorage.getItem('sf6_tournament_state');
+    if (saved) {
+        loadStateFromStorage(JSON.parse(saved));
     }
 </script>
 
