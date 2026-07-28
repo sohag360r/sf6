@@ -6,8 +6,8 @@
     <title>Stream Overlay HUD</title>
     <style>
         :root {
-            --bg-overlay: rgba(18, 18, 20, 0.5);
-            --card-overlay: rgba(30, 30, 36, 0.5);
+            --bg-overlay: rgba(18, 18, 20, 0.85);
+            --card-overlay: rgba(30, 30, 36, 0.85);
             --accent: #ff4757;
             --accent-green: #2ed573;
             --accent-yellow: #ffa502;
@@ -96,7 +96,76 @@
             box-shadow: 0 0 10px rgba(255,71,87,0.5);
         }
 
-        /* CONTINUOUS FLOWING TICKER TAPE FOR TOURNAMENT NAME & PLAYER STANDINGS */
+        /* HUD ANNOUNCEMENT BANNER */
+        .hud-announcement-banner {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-150%);
+            width: 900px;
+            padding: 15px 30px;
+            background: rgba(20, 20, 25, 0.95);
+            backdrop-filter: blur(15px);
+            border: 2px solid var(--accent-yellow);
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 15px rgba(255, 165, 2, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 99;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+
+        .hud-announcement-banner.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .hud-announcement-banner.winner-style {
+            border-color: var(--accent-green);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(46, 213, 115, 0.4);
+        }
+
+        .hud-announcement-banner.elimination-style {
+            border-color: var(--accent);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 71, 87, 0.4);
+        }
+
+        .hud-announcement-banner.champion-style {
+            border-color: var(--accent-yellow);
+            background: rgba(30, 25, 10, 0.95);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 165, 2, 0.6);
+        }
+
+        .announcement-icon {
+            font-size: 38px;
+            line-height: 1;
+        }
+
+        .announcement-text-group {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+
+        .announcement-tag {
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--subtext);
+        }
+
+        .announcement-title {
+            font-size: 26px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        /* CONTINUOUS FLOWING TICKER TAPE */
         .hud-ticker-wrap {
             flex: 1;
             overflow: hidden;
@@ -397,6 +466,15 @@
     </div>
 </div>
 
+<!-- HUD ANNOUNCEMENT BANNER OVERLAY -->
+<div id="hud-announcement" class="hud-announcement-banner">
+    <div id="announcement-icon" class="announcement-icon">⚔️</div>
+    <div class="announcement-text-group">
+        <span id="announcement-tag" class="announcement-tag">MATCH RESULT</span>
+        <span id="announcement-title" class="announcement-title">Furious won the match!</span>
+    </div>
+</div>
+
 <button id="panel-toggle" class="btn-gray" onclick="toggleControlDashboard()">Toggle Controls (H)</button>
 
 <div class="dashboard-container" id="dashboard-container">
@@ -528,6 +606,9 @@
     let finalsTarget = null;
     let inHomeMode = false;
 
+    let currentAnnouncement = null;
+    let announcementTimer = null;
+
     window.addEventListener('keydown', (e) => {
         if (e.key === 'h' || e.key === 'H') {
             if (document.activeElement.tagName !== 'INPUT') {
@@ -588,6 +669,38 @@
             document.getElementById('setup-card').style.display = 'block';
             goToSetupStep(1);
             broadcastLiveData();
+        }
+    }
+
+    function triggerHUDAnnouncement(type, title, tag, icon, duration = 6000) {
+        currentAnnouncement = { type, title, tag, icon, timestamp: Date.now(), duration };
+        displayAnnouncementOnUI(currentAnnouncement);
+    }
+
+    function displayAnnouncementOnUI(ann) {
+        if (!ann) return;
+        const banner = document.getElementById('hud-announcement');
+        const titleEl = document.getElementById('announcement-title');
+        const tagEl = document.getElementById('announcement-tag');
+        const iconEl = document.getElementById('announcement-icon');
+
+        banner.className = 'hud-announcement-banner';
+        if (ann.type === 'winner') banner.classList.add('winner-style');
+        else if (ann.type === 'elimination') banner.classList.add('elimination-style');
+        else if (ann.type === 'champion') banner.classList.add('champion-style');
+
+        titleEl.innerText = ann.title;
+        tagEl.innerText = ann.tag;
+        iconEl.innerText = ann.icon;
+
+        banner.classList.add('show');
+
+        if (announcementTimer) clearTimeout(announcementTimer);
+        
+        if (ann.duration > 0) {
+            announcementTimer = setTimeout(() => {
+                banner.classList.remove('show');
+            }, ann.duration);
         }
     }
 
@@ -741,6 +854,7 @@
         let loser = selectedWinner === 1 ? p2 : p1;
 
         if (isTiebreaker) {
+            triggerHUDAnnouncement("elimination", `${loser.name} Eliminated!`, "TIEBREAKER RESULT", "💀");
             showEliminationScreen(loser, "Lost Tiebreaker Match");
             activePlayers = activePlayers.filter(p => p !== loser);
             isTiebreaker = false;
@@ -756,11 +870,13 @@
             winner.points += 3;
             winner.wins++;
             loser.losses++;
+            triggerHUDAnnouncement("winner", `${winner.name} won 2-0! (+3 PTS)`, "MATCH WINNER", "⚔️");
         } else {
             winner.points += 2;
             winner.wins++;
             loser.points += 1;
             loser.losses++;
+            triggerHUDAnnouncement("winner", `${winner.name} won 2-1! (+2 PTS)`, "MATCH WINNER", "⚔️");
         }
 
         selectedWinner = null;
@@ -769,6 +885,7 @@
         if (activePlayers.length === 2 && isFinalsConfigured && finalsTarget !== null) {
             let targetNum = parseInt(finalsTarget, 10);
             if (winner.points >= targetNum) {
+                triggerHUDAnnouncement("champion", `${winner.name} IS THE CHAMPION! 🏆`, "TOURNAMENT WINNER", "👑", 12000);
                 showWinnerScreen(winner, `Reached Target Score of ${targetNum} Points`);
                 broadcastLiveData();
                 return;
@@ -855,6 +972,7 @@
             updateUI();
         } else {
             let eliminated = activePlayers.shift(); 
+            triggerHUDAnnouncement("elimination", `${eliminated.name} ELIMINATED!`, "PHASE ELIMINATION", "❌");
             showEliminationScreen(eliminated, "Eliminated with Lowest Score");
         }
         broadcastLiveData();
@@ -1095,7 +1213,8 @@
             isRotationFinished,
             isFinalsConfigured,
             finalsTarget,
-            inHomeMode
+            inHomeMode,
+            currentAnnouncement
         };
         localStorage.setItem('sf6_live_tournament_data', JSON.stringify(payload));
         syncChannel.postMessage(payload);
@@ -1116,6 +1235,10 @@
         isFinalsConfigured = data.isFinalsConfigured;
         finalsTarget = data.finalsTarget !== null ? parseInt(data.finalsTarget, 10) : null;
         inHomeMode = data.inHomeMode || false;
+
+        if (data.currentAnnouncement) {
+            displayAnnouncementOnUI(data.currentAnnouncement);
+        }
 
         if (inHomeMode || activePlayers.length < 2) {
             document.getElementById('tournament-card').style.display = 'none';
