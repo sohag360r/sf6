@@ -670,7 +670,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
 <script>
-    // Initialize Firebase with your credentials
     const firebaseConfig = {
         apiKey: "AIzaSyA7Ik_mYfQCCuia4l8R6CKY4aRhsWRtOPI",
         authDomain: "sf6overlay.firebaseapp.com",
@@ -685,7 +684,13 @@
     const db = firebase.database();
     const tournamentRef = db.ref('sf6_live_tournament');
 
-    // Auto-hide control dashboard when opened on YoloBox URL overlay (?mode=overlay)
+    // Helper function to safely convert Firebase JSON objects back to JS Arrays
+    function ensureArray(val) {
+        if (!val) return [];
+        if (Array.isArray(val)) return val;
+        return Object.values(val);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('mode') === 'overlay') {
@@ -1015,6 +1020,18 @@
         }
         finalsTarget = val;
         isFinalsConfigured = true;
+
+        // Reset points to 0 for Grand Finals so previous phase points don't trigger auto-win
+        activePlayers.forEach(p => {
+            p.points = 0;
+            p.wins = 0;
+            p.losses = 0;
+        });
+
+        matches = [[activePlayers[0], activePlayers[1]]];
+        currentMatchIndex = 0;
+        selectedWinner = null;
+
         updateUI();
         broadcastLiveData();
     }
@@ -1154,6 +1171,12 @@
         const titleEl = document.getElementById('announcement-title');
         const tagEl = document.getElementById('announcement-tag');
         const iconEl = document.getElementById('announcement-icon');
+
+        // Ignore expired announcements
+        if (ann.duration > 0 && ann.timestamp && (Date.now() - ann.timestamp > ann.duration + 2000)) {
+            banner.classList.remove('show');
+            return;
+        }
 
         banner.className = 'hud-announcement-banner';
         if (ann.type === 'winner') banner.classList.add('winner-style');
@@ -1636,22 +1659,25 @@
     }
 
     function loadLiveData(data) {
+        if (!data) return;
         tournamentName = data.tournamentName || "";
         document.getElementById('t-name-input').value = tournamentName;
         
-        activePlayers = data.activePlayers || [];
-        currentPhase = data.currentPhase;
-        matches = data.matches || [];
-        currentMatchIndex = data.currentMatchIndex;
-        rotationCount = data.rotationCount;
-        isTiebreaker = data.isTiebreaker;
-        selectedWinner = data.selectedWinner;
-        isRotationFinished = data.isRotationFinished;
-        isFinalsConfigured = data.isFinalsConfigured;
-        finalsTarget = data.finalsTarget !== null ? parseInt(data.finalsTarget, 10) : null;
-        inHomeMode = data.inHomeMode || false;
-        isEliminationActive = data.isEliminationActive || false;
-        isWinnerActive = data.isWinnerActive || false;
+        // Convert Firebase nested JSON objects back into valid JS arrays
+        activePlayers = ensureArray(data.activePlayers);
+        matches = ensureArray(data.matches).map(pair => ensureArray(pair));
+
+        currentPhase = data.currentPhase || 1;
+        currentMatchIndex = data.currentMatchIndex || 0;
+        rotationCount = data.rotationCount || 1;
+        isTiebreaker = !!data.isTiebreaker;
+        selectedWinner = data.selectedWinner !== undefined ? data.selectedWinner : null;
+        isRotationFinished = !!data.isRotationFinished;
+        isFinalsConfigured = !!data.isFinalsConfigured;
+        finalsTarget = data.finalsTarget !== null && data.finalsTarget !== undefined ? parseInt(data.finalsTarget, 10) : null;
+        inHomeMode = !!data.inHomeMode;
+        isEliminationActive = !!data.isEliminationActive;
+        isWinnerActive = !!data.isWinnerActive;
         winnerInfo = data.winnerInfo || null;
         eliminationInfo = data.eliminationInfo || null;
         gamesInSet = data.gamesInSet !== undefined ? data.gamesInSet : 1;
@@ -1675,7 +1701,6 @@
         updateUI();
     }
 
-    // Realtime Database listener across all devices
     tournamentRef.on('value', (snapshot) => {
         const data = snapshot.val();
         if (data) {
