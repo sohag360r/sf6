@@ -977,10 +977,20 @@
             winner.wins++;
             loser.losses++;
 
-            triggerHUDAnnouncement("champion", `${winner.name} IS CHAMPION! 🏆`, "GRAND CHAMPION", "👑", 12000);
-            showWinnerScreen(winner, "Won Sudden Death Tiebreaker");
             isTiebreaker = false;
             document.getElementById('tiebreaker-alert').style.display = 'none';
+
+            if (activePlayers.length === 2) {
+                // GRAND FINALS SUDDEN DEATH - decides the tournament champion
+                triggerHUDAnnouncement("champion", `${winner.name} IS CHAMPION! 🏆`, "GRAND CHAMPION", "👑", 12000);
+                showWinnerScreen(winner, "Won Sudden Death Tiebreaker");
+            } else {
+                // ELIMINATION-PHASE TIEBREAKER - only decides who gets eliminated for last place, not the champion
+                triggerHUDAnnouncement("elimination", `${winner.name} wins the tiebreaker!`, "TIEBREAKER RESULT", "🔥");
+                activePlayers = activePlayers.filter(p => p.name !== loser.name);
+                showEliminationScreen(loser, "Lost Sudden Death Tiebreaker");
+            }
+
             broadcastLiveData();
             return;
         }
