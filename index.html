@@ -1512,17 +1512,39 @@
                 </div>
             `;
         } else {
+            const gamesPlayed = p1.wins + p1.losses;
+            const targetNum = parseInt(finalsTarget, 10);
+
+            let p1EstHTML = "";
+            let p2EstHTML = "";
+
+            if (gamesPlayed > 0) {
+                const p1Rate = p1.points / gamesPlayed;
+                const p2Rate = p2.points / gamesPlayed;
+
+                const p1Remaining = targetNum - p1.points;
+                const p2Remaining = targetNum - p2.points;
+
+                const p1Est = p1Rate > 0 ? Math.max(1, Math.ceil(p1Remaining / p1Rate)) : "-";
+                const p2Est = p2Rate > 0 ? Math.max(1, Math.ceil(p2Remaining / p2Rate)) : "-";
+
+                p1EstHTML = `<p style="font-size:12px; margin:0; color:var(--subtext);">~${p1Est} games left at this pace</p>`;
+                p2EstHTML = `<p style="font-size:12px; margin:0; color:var(--subtext);">~${p2Est} games left at this pace</p>`;
+            }
+
             matchArea.innerHTML = `
                 <div class="match-container">
                     <div class="match-players-grid">
                         <div class="player-card">
                             <h4>${p1.name}</h4>
                             <p style="font-size:18px; margin:5px 0; color:#000000;"><b>${p1.points} / ${finalsTarget} Pts</b></p>
+                            ${p1EstHTML}
                         </div>
                         <div class="vs-circle">VS</div>
                         <div class="player-card">
                             <h4>${p2.name}</h4>
                             <p style="font-size:18px; margin:5px 0; color:#000000;"><b>${p2.points} / ${finalsTarget} Pts</b></p>
+                            ${p2EstHTML}
                         </div>
                     </div>
                     
