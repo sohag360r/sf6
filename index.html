@@ -693,6 +693,9 @@
     let winnerInfo = null;
     let eliminationInfo = null;
 
+    const GAMES_PER_SET = 5;
+    let gamesInSet = 1;
+
     let historyStack = [];
     let redoStack = [];
 
@@ -778,7 +781,8 @@
             isFinalsConfigured: isFinalsConfigured,
             isTiebreaker: isTiebreaker,
             isEliminationActive: isEliminationActive,
-            isWinnerActive: isWinnerActive
+            isWinnerActive: isWinnerActive,
+            gamesInSet: gamesInSet
         };
         historyStack.push(state);
         redoStack = []; 
@@ -797,7 +801,8 @@
             isFinalsConfigured: isFinalsConfigured,
             isTiebreaker: isTiebreaker,
             isEliminationActive: isEliminationActive,
-            isWinnerActive: isWinnerActive
+            isWinnerActive: isWinnerActive,
+            gamesInSet: gamesInSet
         };
         redoStack.push(currentState);
 
@@ -811,6 +816,7 @@
         isTiebreaker = previousState.isTiebreaker;
         isEliminationActive = previousState.isEliminationActive;
         isWinnerActive = previousState.isWinnerActive;
+        gamesInSet = previousState.gamesInSet !== undefined ? previousState.gamesInSet : 1;
 
         if (isTiebreaker) {
             document.getElementById('tiebreaker-alert').style.display = 'block';
@@ -835,7 +841,8 @@
             isFinalsConfigured: isFinalsConfigured,
             isTiebreaker: isTiebreaker,
             isEliminationActive: isEliminationActive,
-            isWinnerActive: isWinnerActive
+            isWinnerActive: isWinnerActive,
+            gamesInSet: gamesInSet
         };
         historyStack.push(currentState);
 
@@ -849,6 +856,7 @@
         isTiebreaker = nextState.isTiebreaker;
         isEliminationActive = nextState.isEliminationActive;
         isWinnerActive = nextState.isWinnerActive;
+        gamesInSet = nextState.gamesInSet !== undefined ? nextState.gamesInSet : 1;
 
         if (isTiebreaker) {
             document.getElementById('tiebreaker-alert').style.display = 'block';
@@ -900,6 +908,7 @@
         matches = [];
         currentMatchIndex = 0;
         isRotationFinished = false;
+        gamesInSet = 1;
 
         if (activePlayers.length <= 2) {
             matches = [[activePlayers[0], activePlayers[1]]];
@@ -1037,16 +1046,23 @@
         }
 
         if (isSweep) {
-            triggerHUDAnnouncement("winner", `${winner.name} won 2-0! (+3 PTS)`, "MATCH WINNER", "⚔️");
+            triggerHUDAnnouncement("winner", `${winner.name} won Game ${gamesInSet} (2-0)! (+3 PTS)`, `GAME ${gamesInSet} OF ${GAMES_PER_SET}`, "⚔️");
         } else {
-            triggerHUDAnnouncement("winner", `${winner.name} won 2-1! (+2 PTS)`, "MATCH WINNER", "⚔️");
+            triggerHUDAnnouncement("winner", `${winner.name} won Game ${gamesInSet} (2-1)! (+2 PTS)`, `GAME ${gamesInSet} OF ${GAMES_PER_SET}`, "⚔️");
         }
 
         if (activePlayers.length > 2) {
-            currentMatchIndex++;
+            if (gamesInSet < GAMES_PER_SET) {
+                // Same pairing plays on until all 5 games in the set are done
+                gamesInSet++;
+            } else {
+                // Set complete - move on to the next pairing
+                gamesInSet = 1;
+                currentMatchIndex++;
 
-            if (currentMatchIndex >= matches.length) {
-                isRotationFinished = true;
+                if (currentMatchIndex >= matches.length) {
+                    isRotationFinished = true;
+                }
             }
         }
 
@@ -1260,8 +1276,12 @@
             let p1Pts = mP1.points !== undefined ? mP1.points : 0;
             let p2Pts = mP2.points !== undefined ? mP2.points : 0;
 
+            let gameTag = (activePlayers.length > 2 && !isTiebreaker)
+                ? `<span class="pts-tag" style="color:var(--accent-yellow);">GAME ${gamesInSet}/${GAMES_PER_SET}</span> `
+                : "";
+
             currentPlayingEl.innerHTML = `
-                <span>${mP1.name} <span class="pts-tag">(${p1Pts} PTS)</span></span>
+                ${gameTag}<span>${mP1.name} <span class="pts-tag">(${p1Pts} PTS)</span></span>
                 <span class="vs-tag">VS</span>
                 <span>${mP2.name} <span class="pts-tag">(${p2Pts} PTS)</span></span>
             `;
@@ -1370,10 +1390,13 @@
         let p1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name);
         let p2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name);
 
+        const isSetMatch = activePlayers.length > 2 && !isTiebreaker;
+        const gameLabel = isSetMatch ? ` (Game ${gamesInSet} of ${GAMES_PER_SET})` : "";
+
         let actionContent = "";
         if (selectedWinner === null) {
             actionContent = `
-                <p style="margin: 0 0 10px 0; font-weight:bold;">Step 1: Who won the match?</p>
+                <p style="margin: 0 0 10px 0; font-weight:bold;">Step 1: Who won${gameLabel}?</p>
                 <div class="score-choice-grid">
                     <button class="btn-green" onclick="selectWinner(1)">${p1.name}</button>
                     <button class="btn-green" onclick="selectWinner(2)">${p2.name}</button>
@@ -1385,7 +1408,7 @@
 
             actionContent = `
                 <p style="margin: 0 0 10px 0; font-weight:bold; color:var(--accent-green);">
-                    Step 2: What was ${winnerName}'s final score?
+                    Step 2: What was ${winnerName}'s final score${gameLabel}?
                 </p>
                 <div class="score-choice-grid">
                     <button class="btn-blue" onclick="recordFinalScore(true)">
@@ -1402,8 +1425,12 @@
         }
 
         if (activePlayers.length > 2 || isTiebreaker) {
+            const setProgressHTML = isSetMatch
+                ? `<div style="text-align:center; margin-bottom:12px; color:var(--accent-yellow); font-weight:800; letter-spacing:1px; font-size:13px; text-transform:uppercase;">Game ${gamesInSet} of ${GAMES_PER_SET}</div>`
+                : "";
             matchArea.innerHTML = `
                 <div class="match-container">
+                    ${setProgressHTML}
                     <div class="match-players-grid">
                         <div class="player-card">
                             <h4>${p1.name}</h4>
@@ -1462,7 +1489,8 @@
             isWinnerActive,
             winnerInfo,
             eliminationInfo,
-            currentAnnouncement
+            currentAnnouncement,
+            gamesInSet
         };
         localStorage.setItem('sf6_live_tournament_data', JSON.stringify(payload));
         syncChannel.postMessage(payload);
@@ -1487,6 +1515,7 @@
         isWinnerActive = data.isWinnerActive || false;
         winnerInfo = data.winnerInfo || null;
         eliminationInfo = data.eliminationInfo || null;
+        gamesInSet = data.gamesInSet !== undefined ? data.gamesInSet : 1;
 
         if (data.currentAnnouncement) {
             displayAnnouncementOnUI(data.currentAnnouncement);
