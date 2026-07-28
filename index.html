@@ -21,16 +21,13 @@
             --glass-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.35);
         }
 
-        /* Always-readable text: white fill + hard black outline so it stays visible
-           no matter what gameplay footage is showing through the transparent overlay */
-        .text-always-visible {
-            color: #ffffff;
+        /* Readable text against the ever-changing transparent overlay: a soft dark
+           glow instead of a hard outline. Doesn't force a color, so each element
+           keeps its own accent (green points, white names, yellow tags, etc). */
+        .text-soft-shadow {
             text-shadow:
-                -1.5px -1.5px 0 #000,
-                1.5px -1.5px 0 #000,
-                -1.5px 1.5px 0 #000,
-                1.5px 1.5px 0 #000,
-                0 0 6px rgba(0, 0, 0, 0.9);
+                0 2px 6px rgba(0, 0, 0, 0.85),
+                0 0 12px rgba(0, 0, 0, 0.55);
         }
 
         /* 1080p STREAM OVERLAY DISPLAY SETUP */
@@ -106,15 +103,12 @@
         }
 
         .hud-current-playing .pts-tag {
-            color: #ffffff;
+            color: var(--accent-green);
             font-weight: 800;
             font-size: 0.9em;
             text-shadow:
-                -1.5px -1.5px 0 #000,
-                1.5px -1.5px 0 #000,
-                -1.5px 1.5px 0 #000,
-                1.5px 1.5px 0 #000,
-                0 0 6px rgba(0, 0, 0, 0.9);
+                0 2px 6px rgba(0, 0, 0, 0.85),
+                0 0 12px rgba(0, 0, 0, 0.55);
         }
 
         .hud-current-playing .vs-tag {
@@ -153,15 +147,12 @@
         }
 
         .hud-pair-group .pts-tag {
-            color: #ffffff;
+            color: var(--accent-green);
             font-weight: 800;
             font-size: 0.85em;
             text-shadow:
-                -1.5px -1.5px 0 #000,
-                1.5px -1.5px 0 #000,
-                -1.5px 1.5px 0 #000,
-                1.5px 1.5px 0 #000,
-                0 0 6px rgba(0, 0, 0, 0.9);
+                0 2px 6px rgba(0, 0, 0, 0.85),
+                0 0 12px rgba(0, 0, 0, 0.55);
         }
 
         .hud-pair-group .vs-tag {
@@ -309,6 +300,9 @@
             box-shadow: var(--glass-shadow);
             text-align: center;
             transform: scale(0.9);
+            text-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.85),
+                0 0 12px rgba(0, 0, 0, 0.55);
             transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
 
@@ -433,6 +427,9 @@
             margin-top: 10px;
             border-radius: 10px;
             overflow: hidden;
+            text-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.85),
+                0 0 12px rgba(0, 0, 0, 0.55);
         }
 
         .standings-table th, .standings-table td {
@@ -472,6 +469,9 @@
             margin: 0;
             font-size: 20px;
             color: var(--text);
+            text-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.85),
+                0 0 12px rgba(0, 0, 0, 0.55);
         }
 
         .vs-circle {
@@ -1296,7 +1296,7 @@
                     tbody.innerHTML += `
                         <tr>
                             <td><b>${p.name}</b></td>
-                            <td class="text-always-visible" style="font-size:18px;"><b>${p.points}</b></td>
+                            <td class="text-soft-shadow" style="color:var(--accent-green); font-size:18px;"><b>${p.points}</b></td>
                             <td>${p.wins}</td>
                             <td>${p.losses}</td>
                         </tr>
@@ -1414,7 +1414,7 @@
             tbody.innerHTML += `
                 <tr>
                     <td><b>${p.name}</b></td>
-                    <td class="text-always-visible" style="font-size:18px;"><b>${p.points}</b></td>
+                    <td class="text-soft-shadow" style="color:var(--accent-green); font-size:18px;"><b>${p.points}</b></td>
                     <td>${p.wins}</td>
                     <td>${p.losses}</td>
                 </tr>
@@ -1568,13 +1568,13 @@
                     <div class="match-players-grid">
                         <div class="player-card">
                             <h4>${p1.name}</h4>
-                            <p class="text-always-visible" style="font-size:18px; margin:5px 0;"><b>${p1.points} / ${finalsTarget} Pts</b></p>
+                            <p class="text-soft-shadow" style="color:var(--accent-green); font-size:18px; margin:5px 0;"><b>${p1.points} / ${finalsTarget} Pts</b></p>
                             ${p1EstHTML}
                         </div>
                         <div class="vs-circle">VS</div>
                         <div class="player-card">
                             <h4>${p2.name}</h4>
-                            <p class="text-always-visible" style="font-size:18px; margin:5px 0;"><b>${p2.points} / ${finalsTarget} Pts</b></p>
+                            <p class="text-soft-shadow" style="color:var(--accent-green); font-size:18px; margin:5px 0;"><b>${p2.points} / ${finalsTarget} Pts</b></p>
                             ${p2EstHTML}
                         </div>
                     </div>
