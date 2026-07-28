@@ -6,7 +6,6 @@
     <title>Stream Overlay HUD - iOS Glass Edition</title>
     <style>
         :root {
-            /* iOS Style Frosted Glass (~60% Transparency for HUD/Popups/Announcement) */
             --bg-overlay: rgba(18, 18, 24, 0.60);
             --card-overlay: rgba(28, 30, 38, 0.30);
             --modal-bg: rgba(20, 22, 30, 0.60);
@@ -21,16 +20,12 @@
             --glass-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.35);
         }
 
-        /* Readable text against the ever-changing transparent overlay: a soft dark
-           glow instead of a hard outline. Doesn't force a color, so each element
-           keeps its own accent (green points, white names, yellow tags, etc). */
         .text-soft-shadow {
             text-shadow:
                 0 2px 6px rgba(0, 0, 0, 0.85),
                 0 0 12px rgba(0, 0, 0, 0.55);
         }
 
-        /* 1080p STREAM OVERLAY DISPLAY SETUP */
         html, body {
             width: 1920px;
             height: 1080px;
@@ -43,7 +38,6 @@
             user-select: none;
         }
 
-        /* CENTER TOP HUD OVERLAY CONTAINER */
         .hud-center-container {
             position: absolute;
             top: 0;
@@ -66,7 +60,6 @@
             transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
 
-        /* TIER 1: TOURNAMENT NAME HEADER */
         .hud-header-title {
             width: 100%;
             background: var(--header-bg);
@@ -84,7 +77,6 @@
             justify-content: center;
         }
 
-        /* TIER 2: CURRENT ACTIVE MATCH / STATUS BAR */
         .hud-current-playing {
             width: 100%;
             padding: 12px 28px;
@@ -123,7 +115,6 @@
             text-transform: uppercase;
         }
 
-        /* TIER 3: NEXT PLAY SETS */
         .hud-inline-matches-bar {
             width: 100%;
             padding: 8px 20px;
@@ -169,7 +160,6 @@
             font-size: 14px;
         }
 
-        /* INTERACTIVE DASHBOARD/CONTROL CARD */
         .dashboard-container {
             position: absolute;
             top: 150px;
@@ -192,7 +182,6 @@
             border: var(--glass-border);
         }
 
-        /* DEAD CENTER ANNOUNCEMENT POPUP (iOS FROSTED GLASS) */
         .hud-announcement-banner {
             position: absolute;
             top: 50%;
@@ -267,7 +256,6 @@
             text-overflow: ellipsis;
         }
 
-        /* MODAL POPUPS (iOS FROSTED GLASS 30%) */
         .modal-overlay {
             position: absolute;
             top: 0;
@@ -310,13 +298,8 @@
             transform: scale(1);
         }
 
-        .modal-card.elimination-modal {
-            border-top: 4px solid var(--accent);
-        }
-
-        .modal-card.winner-modal {
-            border-top: 4px solid var(--accent-yellow);
-        }
+        .modal-card.elimination-modal { border-top: 4px solid var(--accent); }
+        .modal-card.winner-modal { border-top: 4px solid var(--accent-yellow); }
 
         .modal-title-tag {
             font-size: 13px;
@@ -343,7 +326,6 @@
             margin-bottom: 25px;
         }
 
-        /* FORM CONTROLS */
         .input-group {
             display: flex;
             flex-direction: column;
@@ -559,25 +541,16 @@
 </head>
 <body>
 
-<!-- CENTERED TOP HUD OVERLAY DISPLAY -->
 <div class="hud-center-container">
-    <!-- TIER 1: TOURNAMENT NAME -->
     <div id="hud-tournament-name" class="hud-header-title">
         <span>TOURNAMENT CHAMPIONSHIP</span>
     </div>
 
-    <!-- TIER 2: CURRENT ACTIVE MATCH / STATUS DISPLAY -->
-    <div id="hud-current-playing" class="hud-current-playing">
-        <!-- Rendered dynamically -->
-    </div>
+    <div id="hud-current-playing" class="hud-current-playing"></div>
 
-    <!-- TIER 3: NEXT PLAY SETS WITH NAMES & POINTS -->
-    <div id="hud-inline-matches" class="hud-inline-matches-bar">
-        <!-- Dynamic Upcoming Matches -->
-    </div>
+    <div id="hud-inline-matches" class="hud-inline-matches-bar"></div>
 </div>
 
-<!-- DEAD CENTER ANNOUNCEMENT POPUP -->
 <div id="hud-announcement" class="hud-announcement-banner">
     <div id="announcement-icon" class="announcement-icon">⚔️</div>
     <div class="announcement-text-group">
@@ -586,7 +559,6 @@
     </div>
 </div>
 
-<!-- ELIMINATION POPUP MODAL -->
 <div class="modal-overlay" id="elimination-modal">
     <div class="modal-card elimination-modal">
         <div class="modal-title-tag">PLAYER ELIMINATED</div>
@@ -596,7 +568,6 @@
     </div>
 </div>
 
-<!-- TOURNAMENT CHAMPION WINNER POPUP MODAL -->
 <div class="modal-overlay" id="winner-modal">
     <div class="modal-card winner-modal">
         <div class="modal-title-tag">TOURNAMENT CHAMPION</div>
@@ -620,7 +591,6 @@
     </div>
 </div>
 
-<!-- MAIN DASHBOARD -->
 <div class="dashboard-container" id="dashboard-container">
     <div id="setup-card" class="card">
         <div class="step-dots">
@@ -736,7 +706,6 @@
     let currentAnnouncement = null;
     let announcementTimer = null;
 
-    // TOGGLE DASHBOARD WITH 'H'
     window.addEventListener('keydown', (e) => {
         if (e.key === 'h' || e.key === 'H') {
             if (document.activeElement.tagName !== 'INPUT') {
@@ -804,6 +773,7 @@
     function saveState() {
         const state = {
             activePlayers: JSON.parse(JSON.stringify(activePlayers)),
+            matches: JSON.parse(JSON.stringify(matches)),
             currentMatchIndex: currentMatchIndex,
             isRotationFinished: isRotationFinished,
             selectedWinner: selectedWinner,
@@ -826,6 +796,7 @@
 
         const currentState = {
             activePlayers: JSON.parse(JSON.stringify(activePlayers)),
+            matches: JSON.parse(JSON.stringify(matches)),
             currentMatchIndex: currentMatchIndex,
             isRotationFinished: isRotationFinished,
             selectedWinner: selectedWinner,
@@ -842,6 +813,7 @@
 
         const previousState = historyStack.pop();
         activePlayers = previousState.activePlayers;
+        matches = previousState.matches || [];
         currentMatchIndex = previousState.currentMatchIndex;
         isRotationFinished = previousState.isRotationFinished;
         selectedWinner = previousState.selectedWinner;
@@ -870,6 +842,7 @@
 
         const currentState = {
             activePlayers: JSON.parse(JSON.stringify(activePlayers)),
+            matches: JSON.parse(JSON.stringify(matches)),
             currentMatchIndex: currentMatchIndex,
             isRotationFinished: isRotationFinished,
             selectedWinner: selectedWinner,
@@ -886,6 +859,7 @@
 
         const nextState = redoStack.pop();
         activePlayers = nextState.activePlayers;
+        matches = nextState.matches || [];
         currentMatchIndex = nextState.currentMatchIndex;
         isRotationFinished = nextState.isRotationFinished;
         selectedWinner = nextState.selectedWinner;
@@ -1024,8 +998,14 @@
     function recordFinalScore(isSweep) {
         saveState();
 
-        let p1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name);
-        let p2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name);
+        let p1, p2;
+        if (activePlayers.length === 2 && !isTiebreaker) {
+            p1 = activePlayers[0];
+            p2 = activePlayers[1];
+        } else {
+            p1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name) || matches[currentMatchIndex][0];
+            p2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name) || matches[currentMatchIndex][1];
+        }
 
         let winner = selectedWinner === 1 ? p1 : p2;
         let loser = selectedWinner === 1 ? p2 : p1;
@@ -1042,7 +1022,6 @@
             selectedWinner = null;
 
             if (winnerSetWins >= WINS_TO_TAKE_SET) {
-                // Race to 5 decided the tiebreaker
                 isTiebreaker = false;
                 document.getElementById('tiebreaker-alert').style.display = 'none';
                 gamesInSet = 1;
@@ -1050,11 +1029,9 @@
                 setWinsP2 = 0;
 
                 if (activePlayers.length === 2) {
-                    // GRAND FINALS SUDDEN DEATH - decides the tournament champion
                     triggerHUDAnnouncement("champion", `${winner.name} IS CHAMPION! 🏆`, "GRAND CHAMPION", "👑", 12000);
                     showWinnerScreen(winner, `Won Sudden Death Tiebreaker ${winnerSetWins}-${loserSetWins}`);
                 } else {
-                    // ELIMINATION-PHASE TIEBREAKER - only decides who gets eliminated for last place, not the champion
                     triggerHUDAnnouncement("elimination", `${winner.name} wins the tiebreaker ${winnerSetWins}-${loserSetWins}!`, "TIEBREAKER RESULT", "🔥");
                     activePlayers = activePlayers.filter(p => p.name !== loser.name);
                     showEliminationScreen(loser, `Lost Sudden Death Tiebreaker ${loserSetWins}-${winnerSetWins}`);
@@ -1107,6 +1084,10 @@
                 broadcastLiveData();
                 return;
             }
+            else {
+                let scoreText = isSweep ? "2-0" : "2-1";
+                triggerHUDAnnouncement("winner", `${winner.name} won the match (${scoreText})! (${winner.points}/${targetNum} Pts)`, "GRAND FINALS MATCH", "⚔️");
+            }
         }
 
         if (activePlayers.length > 2) {
@@ -1115,7 +1096,6 @@
             const loserSetWins = (winner.name === p1.name) ? setWinsP2 : setWinsP1;
 
             if (winnerSetWins >= WINS_TO_TAKE_SET) {
-                // Race to 5 decided this pairing - move on to the next pairing
                 triggerHUDAnnouncement("winner", `${winner.name} wins the set ${winnerSetWins}-${loserSetWins}!`, "SET COMPLETE", "🏆");
                 gamesInSet = 1;
                 setWinsP1 = 0;
@@ -1223,6 +1203,10 @@
             updateUI();
         } else {
             let eliminated = activePlayers.shift(); 
+            if (activePlayers.length === 2) {
+                matches = [[activePlayers[0], activePlayers[1]]];
+                currentMatchIndex = 0;
+            }
             showEliminationScreen(eliminated, "Eliminated with Lowest Score");
         }
         broadcastLiveData();
@@ -1269,7 +1253,6 @@
     function updateUI() {
         document.getElementById('hud-tournament-name').innerHTML = `<span>${tournamentName || "TOURNAMENT CHAMPIONSHIP"}</span>`;
 
-        // Toggle Modals
         const elimModal = document.getElementById('elimination-modal');
         const winModal = document.getElementById('winner-modal');
 
@@ -1345,8 +1328,14 @@
             currentPlayingEl.innerHTML = `<span class="status-text">ROTATION COMPLETE</span>`;
         } 
         else if (matches.length > 0 && matches[currentMatchIndex]) {
-            let mP1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name) || matches[currentMatchIndex][0];
-            let mP2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name) || matches[currentMatchIndex][1];
+            let mP1, mP2;
+            if (activePlayers.length === 2 && !isTiebreaker) {
+                mP1 = activePlayers[0];
+                mP2 = activePlayers[1];
+            } else {
+                mP1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name) || matches[currentMatchIndex][0];
+                mP2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name) || matches[currentMatchIndex][1];
+            }
 
             let p1Pts = mP1.points !== undefined ? mP1.points : 0;
             let p2Pts = mP2.points !== undefined ? mP2.points : 0;
@@ -1462,8 +1451,14 @@
 
         if (matches.length === 0 || !matches[currentMatchIndex]) return;
 
-        let p1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name);
-        let p2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name);
+        let p1, p2;
+        if (activePlayers.length === 2 && !isTiebreaker) {
+            p1 = activePlayers[0];
+            p2 = activePlayers[1];
+        } else {
+            p1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name) || matches[currentMatchIndex][0];
+            p2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name) || matches[currentMatchIndex][1];
+        }
 
         const isRaceMatch = activePlayers.length > 2 || isTiebreaker;
         const gameLabel = isRaceMatch ? ` (Game ${gamesInSet})` : "";
@@ -1623,7 +1618,7 @@
         
         activePlayers = data.activePlayers || [];
         currentPhase = data.currentPhase;
-        matches = data.matches;
+        matches = data.matches || [];
         currentMatchIndex = data.currentMatchIndex;
         rotationCount = data.rotationCount;
         isTiebreaker = data.isTiebreaker;
