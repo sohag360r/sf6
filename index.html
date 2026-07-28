@@ -690,6 +690,8 @@
     let isRotationFinished = false;
     let isEliminationActive = false;
     let isWinnerActive = false;
+    let winnerInfo = null;
+    let eliminationInfo = null;
 
     let historyStack = [];
     let redoStack = [];
@@ -869,6 +871,8 @@
         inHomeMode = false;
         isEliminationActive = false;
         isWinnerActive = false;
+        winnerInfo = null;
+        eliminationInfo = null;
 
         const inputs = document.querySelectorAll('.player-input');
         activePlayers = [];
@@ -1084,36 +1088,20 @@
 
     function showEliminationScreen(player, reason) {
         isEliminationActive = true;
+        eliminationInfo = { name: player.name, reason: reason, points: player.points };
         triggerHUDAnnouncement("elimination", `${player.name} ELIMINATED!`, "PHASE ELIMINATION", "❌");
-        document.getElementById('eliminated-player-name').innerText = player.name;
-        document.getElementById('eliminated-player-reason').innerText = `${reason} (Points: ${player.points})`;
         updateUI();
     }
 
     function confirmEliminationAndContinue() {
         isEliminationActive = false;
+        eliminationInfo = null;
         resetForNextPhase();
     }
 
     function showWinnerScreen(winner, criteria) {
         isWinnerActive = true;
-        document.getElementById('champion-name').innerText = winner.name;
-        document.getElementById('champion-details').innerText = `Victory achieved: ${criteria}! (${winner.points} Total Points)`;
-
-        const tbody = document.getElementById('final-standings-body');
-        tbody.innerHTML = '';
-        let sorted = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
-        
-        sorted.forEach(p => {
-            tbody.innerHTML += `
-                <tr>
-                    <td><b>${p.name}</b></td>
-                    <td style="color:var(--accent-green); font-size:18px;"><b>${p.points}</b></td>
-                    <td>${p.wins}</td>
-                    <td>${p.losses}</td>
-                </tr>
-            `;
-        });
+        winnerInfo = { name: winner.name, criteria: criteria, points: winner.points };
         updateUI();
     }
 
@@ -1199,12 +1187,34 @@
 
         if (isEliminationActive) {
             elimModal.classList.add('active');
+            if (eliminationInfo) {
+                document.getElementById('eliminated-player-name').innerText = eliminationInfo.name;
+                document.getElementById('eliminated-player-reason').innerText = `${eliminationInfo.reason} (Points: ${eliminationInfo.points})`;
+            }
         } else {
             elimModal.classList.remove('active');
         }
 
         if (isWinnerActive) {
             winModal.classList.add('active');
+            if (winnerInfo) {
+                document.getElementById('champion-name').innerText = winnerInfo.name;
+                document.getElementById('champion-details').innerText = `Victory achieved: ${winnerInfo.criteria}! (${winnerInfo.points} Total Points)`;
+
+                const tbody = document.getElementById('final-standings-body');
+                tbody.innerHTML = '';
+                let sortedFinal = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
+                sortedFinal.forEach(p => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><b>${p.name}</b></td>
+                            <td style="color:var(--accent-green); font-size:18px;"><b>${p.points}</b></td>
+                            <td>${p.wins}</td>
+                            <td>${p.losses}</td>
+                        </tr>
+                    `;
+                });
+            }
         } else {
             winModal.classList.remove('active');
         }
@@ -1233,11 +1243,11 @@
             currentPlayingEl.innerHTML = `<span class="status-text">TOURNAMENT STARTING</span>`;
         } 
         else if (isEliminationActive) {
-            const elName = document.getElementById('eliminated-player-name').innerText || "PLAYER";
+            const elName = eliminationInfo ? eliminationInfo.name : "PLAYER";
             currentPlayingEl.innerHTML = `<span class="status-text" style="color:var(--accent);">${elName} ELIMINATED</span>`;
         } 
         else if (isWinnerActive) {
-            const champName = document.getElementById('champion-name').innerText || "CHAMPION";
+            const champName = winnerInfo ? winnerInfo.name : "CHAMPION";
             currentPlayingEl.innerHTML = `<span class="status-text" style="color:var(--accent-yellow);">${champName} IS CHAMPION</span>`;
         } 
         else if (isRotationFinished) {
@@ -1450,6 +1460,8 @@
             inHomeMode,
             isEliminationActive,
             isWinnerActive,
+            winnerInfo,
+            eliminationInfo,
             currentAnnouncement
         };
         localStorage.setItem('sf6_live_tournament_data', JSON.stringify(payload));
@@ -1473,6 +1485,8 @@
         inHomeMode = data.inHomeMode || false;
         isEliminationActive = data.isEliminationActive || false;
         isWinnerActive = data.isWinnerActive || false;
+        winnerInfo = data.winnerInfo || null;
+        eliminationInfo = data.eliminationInfo || null;
 
         if (data.currentAnnouncement) {
             displayAnnouncementOnUI(data.currentAnnouncement);
