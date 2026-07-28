@@ -545,9 +545,7 @@
     <div id="hud-tournament-name" class="hud-header-title">
         <span>TOURNAMENT CHAMPIONSHIP</span>
     </div>
-
     <div id="hud-current-playing" class="hud-current-playing"></div>
-
     <div id="hud-inline-matches" class="hud-inline-matches-bar"></div>
 </div>
 
@@ -667,8 +665,34 @@
     </div>
 </div>
 
+<!-- Firebase App (Core) & Realtime Database compat SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
 <script>
-    const syncChannel = new BroadcastChannel('sf6_tournament_overlay_sync');
+    // Initialize Firebase with your credentials
+    const firebaseConfig = {
+        apiKey: "AIzaSyA7Ik_mYfQCCuia4l8R6CKY4aRhsWRtOPI",
+        authDomain: "sf6overlay.firebaseapp.com",
+        databaseURL: "https://sf6overlay-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "sf6overlay",
+        storageBucket: "sf6overlay.firebasestorage.app",
+        messagingSenderId: "634422651363",
+        appId: "1:634422651363:web:738ed875a79cb21d4898d6"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const tournamentRef = db.ref('sf6_live_tournament');
+
+    // Auto-hide control dashboard when opened on YoloBox URL overlay (?mode=overlay)
+    window.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('mode') === 'overlay') {
+            const dashboard = document.getElementById('dashboard-container');
+            if (dashboard) dashboard.style.display = 'none';
+        }
+    });
 
     const defaultNamesPool = [
         "Furious", "Marvelous", "Fast", "Relentless", "Apex", "Vicious", 
@@ -1608,8 +1632,7 @@
             setWinsP2,
             WINS_TO_TAKE_SET
         };
-        localStorage.setItem('sf6_live_tournament_data', JSON.stringify(payload));
-        syncChannel.postMessage(payload);
+        tournamentRef.set(payload);
     }
 
     function loadLiveData(data) {
@@ -1652,28 +1675,17 @@
         updateUI();
     }
 
-    syncChannel.onmessage = (event) => {
-        if (event.data) loadLiveData(event.data);
-    };
-
-    window.addEventListener('storage', (e) => {
-        if (e.key === 'sf6_live_tournament_data' && e.newValue) {
-            loadLiveData(JSON.parse(e.newValue));
+    // Realtime Database listener across all devices
+    tournamentRef.on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            loadLiveData(data);
         }
     });
 
     function resetEntireTournament() {
-        localStorage.removeItem('sf6_live_tournament_data');
+        tournamentRef.remove();
         location.reload();
-    }
-
-    const savedData = localStorage.getItem('sf6_live_tournament_data');
-    if (savedData) {
-        try {
-            loadLiveData(JSON.parse(savedData));
-        } catch (e) {
-            console.error("Could not parse live tournament state", e);
-        }
     }
 </script>
 
