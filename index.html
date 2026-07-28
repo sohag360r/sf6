@@ -3,19 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stream Overlay HUD</title>
+    <title>Stream Overlay HUD - iOS Glass Edition</title>
     <style>
         :root {
-            /* Transparency tuned between 30% and 50% opacity */
-            --bg-overlay: rgba(18, 18, 20, 0.45);
-            --card-overlay: rgba(30, 30, 36, 0.40);
-            --header-bg: rgba(0, 0, 0, 0.35);
+            /* iOS Style Frosted Glass (~30% Transparency) */
+            --bg-overlay: rgba(18, 18, 24, 0.30);
+            --card-overlay: rgba(28, 30, 38, 0.30);
+            --modal-bg: rgba(20, 22, 30, 0.35);
+            --header-bg: rgba(10, 10, 15, 0.35);
             --accent: #ff4757;
             --accent-green: #2ed573;
             --accent-yellow: #ffa502;
             --accent-blue: #1e90ff;
             --text: #ffffff;
             --subtext: #a4b0be;
+            --glass-border: 1px solid rgba(255, 255, 255, 0.25);
+            --glass-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.35);
         }
 
         /* 1080p STREAM OVERLAY DISPLAY SETUP */
@@ -26,7 +29,7 @@
             padding: 0;
             overflow: hidden;
             background-color: transparent !important;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             color: var(--text);
             user-select: none;
         }
@@ -41,15 +44,17 @@
             flex-direction: column;
             align-items: center;
             background: var(--bg-overlay);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(24px) saturate(200%);
+            -webkit-backdrop-filter: blur(24px) saturate(200%);
+            border: var(--glass-border);
             border-top: none;
-            border-radius: 0 0 14px 14px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 0 0 20px 20px;
+            box-shadow: var(--glass-shadow);
             z-index: 100;
-            min-width: 650px;
+            min-width: 680px;
             max-width: 1200px;
             overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
 
         /* TIER 1: TOURNAMENT NAME HEADER */
@@ -57,28 +62,35 @@
             width: 100%;
             background: var(--header-bg);
             text-align: center;
-            padding: 6px 0;
+            padding: 8px 0;
             font-size: 13px;
-            font-weight: 900;
+            font-weight: 800;
             letter-spacing: 2px;
             text-transform: uppercase;
             color: var(--accent-yellow);
-            border-bottom: 2px solid rgba(255, 165, 2, 0.4);
-            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        /* TIER 2: CURRENT ACTIVE MATCH / STATUS BAR (NO "NOW PLAYING:" TEXT) */
+        /* TIER 2: CURRENT ACTIVE MATCH / STATUS BAR */
         .hud-current-playing {
             width: 100%;
-            padding: 8px 20px;
+            padding: 12px 28px;
             box-sizing: border-box;
             text-align: center;
-            font-size: 16px;
+            font-size: 18px;
             font-weight: 800;
             color: #ffffff;
-            background: rgba(255, 255, 255, 0.05);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
         }
 
         .hud-current-playing .pts-tag {
@@ -99,20 +111,16 @@
             text-transform: uppercase;
         }
 
-        .hud-current-playing .status-text.eliminated {
-            color: var(--accent);
-        }
-
-        /* TIER 3: NEXT PLAY SETS WITH NAMES & POINTS */
+        /* TIER 3: NEXT PLAY SETS */
         .hud-inline-matches-bar {
             width: 100%;
-            padding: 6px 20px;
+            padding: 8px 20px;
             box-sizing: border-box;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 14px;
             font-size: 13px;
             font-weight: 700;
             background: rgba(0, 0, 0, 0.15);
@@ -146,7 +154,30 @@
             font-size: 14px;
         }
 
-        /* DEAD CENTER ANNOUNCEMENT POPUP */
+        /* INTERACTIVE DASHBOARD/CONTROL CARD */
+        .dashboard-container {
+            position: absolute;
+            top: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 850px;
+            max-height: 880px;
+            overflow-y: auto;
+            z-index: 200;
+        }
+
+        .card {
+            background-color: var(--card-overlay);
+            backdrop-filter: blur(24px) saturate(200%);
+            -webkit-backdrop-filter: blur(24px) saturate(200%);
+            padding: 24px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: var(--glass-shadow);
+            border: var(--glass-border);
+        }
+
+        /* DEAD CENTER ANNOUNCEMENT POPUP (iOS FROSTED GLASS) */
         .hud-announcement-banner {
             position: absolute;
             top: 50%;
@@ -155,11 +186,12 @@
             opacity: 0;
             width: 520px;
             padding: 18px 24px;
-            background: rgba(20, 20, 25, 0.50);
-            backdrop-filter: blur(12px);
-            border: 2px solid var(--accent-yellow);
-            border-radius: 14px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 165, 2, 0.3);
+            background: var(--modal-bg);
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border: var(--glass-border);
+            border-radius: 20px;
+            box-shadow: var(--glass-shadow), 0 0 20px rgba(255, 165, 2, 0.3);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -176,18 +208,18 @@
 
         .hud-announcement-banner.winner-style {
             border-color: var(--accent-green);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(46, 213, 115, 0.4);
+            box-shadow: var(--glass-shadow), 0 0 20px rgba(46, 213, 115, 0.4);
         }
 
         .hud-announcement-banner.elimination-style {
             border-color: var(--accent);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 71, 87, 0.4);
+            box-shadow: var(--glass-shadow), 0 0 20px rgba(255, 71, 87, 0.4);
         }
 
         .hud-announcement-banner.champion-style {
             border-color: var(--accent-yellow);
-            background: rgba(30, 25, 10, 0.50);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 165, 2, 0.5);
+            background: rgba(30, 25, 10, 0.35);
+            box-shadow: var(--glass-shadow), 0 0 30px rgba(255, 165, 2, 0.5);
         }
 
         .announcement-icon {
@@ -220,28 +252,80 @@
             text-overflow: ellipsis;
         }
 
-        /* INTERACTIVE DASHBOARD/CONTROL CARD */
-        .dashboard-container {
+        /* MODAL POPUPS (iOS FROSTED GLASS 30%) */
+        .modal-overlay {
             position: absolute;
-            top: 160px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 850px;
-            max-height: 850px;
-            overflow-y: auto;
-            z-index: 200;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
         }
 
-        .card {
-            background-color: var(--card-overlay);
-            backdrop-filter: blur(8px);
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
         }
 
+        .modal-card {
+            width: 600px;
+            background: var(--modal-bg);
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border: var(--glass-border);
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: var(--glass-shadow);
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-card.elimination-modal {
+            border-top: 4px solid var(--accent);
+        }
+
+        .modal-card.winner-modal {
+            border-top: 4px solid var(--accent-yellow);
+        }
+
+        .modal-title-tag {
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .elimination-modal .modal-title-tag { color: var(--accent); }
+        .winner-modal .modal-title-tag { color: var(--accent-yellow); }
+
+        .modal-player-name {
+            font-size: 38px;
+            font-weight: 800;
+            margin: 0 0 10px 0;
+            color: #ffffff;
+            letter-spacing: 1px;
+        }
+
+        .modal-details {
+            color: var(--subtext);
+            font-size: 16px;
+            margin-bottom: 25px;
+        }
+
+        /* FORM CONTROLS */
         .input-group {
             display: flex;
             flex-direction: column;
@@ -256,35 +340,38 @@
         }
 
         input[type="text"], input[type="number"] {
-            padding: 10px;
-            border-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            background: rgba(47, 53, 66, 0.40);
+            padding: 12px;
+            border-radius: 8px;
+            border: var(--glass-border);
+            background: rgba(10, 12, 18, 0.35);
             color: white;
             font-size: 16px;
             flex: 1;
+            outline: none;
+            backdrop-filter: blur(12px);
         }
 
         button {
             background-color: var(--accent);
             color: white;
             border: none;
-            padding: 10px 15px;
+            padding: 12px 18px;
             font-size: 15px;
             font-weight: bold;
-            border-radius: 4px;
+            border-radius: 8px;
             cursor: pointer;
             transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
         }
 
-        button:hover { opacity: 0.9; }
-        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 
         .btn-green { background-color: var(--accent-green); }
         .btn-blue { background-color: var(--accent-blue); }
         .btn-yellow { background-color: var(--accent-yellow); color: #000; }
-        .btn-gray { background-color: rgba(87, 96, 111, 0.6); }
-        .btn-full { width: 100%; padding: 12px; margin-top: 10px; }
+        .btn-gray { background-color: rgba(120, 120, 128, 0.4); }
+        .btn-full { width: 100%; padding: 14px; margin-top: 10px; }
         .btn-remove { background-color: #ff4757; padding: 10px 15px; }
 
         .setup-step { display: none; }
@@ -314,32 +401,32 @@
             margin-bottom: 15px;
         }
 
-        .nav-bar button {
-            flex: 1;
-        }
+        .nav-bar button { flex: 1; }
 
         .standings-table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 10px;
+            border-radius: 10px;
+            overflow: hidden;
         }
 
         .standings-table th, .standings-table td {
-            padding: 10px;
+            padding: 12px;
             text-align: center;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
 
-        .standings-table th { background-color: rgba(47, 53, 66, 0.35); }
+        .standings-table th { background-color: rgba(10, 10, 15, 0.35); }
 
         .match-container {
-            background-color: rgba(47, 53, 66, 0.35);
-            border-radius: 8px;
+            background-color: rgba(10, 10, 15, 0.25);
+            border-radius: 12px;
             padding: 20px;
             display: flex;
             flex-direction: column;
             gap: 15px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: var(--glass-border);
         }
 
         .match-players-grid {
@@ -353,8 +440,8 @@
         .player-card {
             background-color: var(--card-overlay);
             padding: 15px;
-            border-radius: 6px;
-            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            border: var(--glass-border);
         }
 
         .player-card h4 {
@@ -367,20 +454,22 @@
             background: var(--accent);
             color: white;
             font-weight: bold;
-            width: 35px;
-            height: 35px;
+            width: 38px;
+            height: 38px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 14px;
+            box-shadow: 0 0 12px rgba(255, 71, 87, 0.5);
         }
 
         .action-box {
             background-color: var(--card-overlay);
             padding: 15px;
-            border-radius: 6px;
+            border-radius: 10px;
             text-align: center;
+            border: var(--glass-border);
         }
 
         .score-choice-grid {
@@ -394,37 +483,31 @@
             background-color: var(--accent-yellow);
             color: #000;
             padding: 10px;
-            border-radius: 4px;
+            border-radius: 8px;
             text-align: center;
             font-weight: bold;
             margin-bottom: 15px;
             display: none;
         }
 
-        .rotation-complete-box, .finals-setup-box, .winner-card, .elimination-card {
+        .rotation-complete-box, .finals-setup-box {
             background-color: var(--card-overlay);
             border: 2px solid var(--accent-green);
             padding: 30px 20px;
-            border-radius: 8px;
+            border-radius: 16px;
             text-align: center;
-        }
-
-        .winner-card { border-color: var(--accent-yellow); }
-        .elimination-card { border-color: var(--accent); }
-
-        .big-icon {
-            font-size: 60px;
-            margin-bottom: 10px;
+            backdrop-filter: blur(24px);
         }
 
         .progress-container {
             margin-top: 15px;
-            background-color: rgba(47, 53, 66, 0.35);
+            background-color: rgba(10, 10, 15, 0.35);
             border-radius: 20px;
             overflow: hidden;
             height: 22px;
             position: relative;
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.6);
+            border: var(--glass-border);
         }
 
         .progress-bar-fill {
@@ -455,11 +538,13 @@
 <!-- CENTERED TOP HUD OVERLAY DISPLAY -->
 <div class="hud-center-container">
     <!-- TIER 1: TOURNAMENT NAME -->
-    <div id="hud-tournament-name" class="hud-header-title">TOURNAMENT CHAMPIONSHIP</div>
+    <div id="hud-tournament-name" class="hud-header-title">
+        <span>TOURNAMENT CHAMPIONSHIP</span>
+    </div>
 
     <!-- TIER 2: CURRENT ACTIVE MATCH / STATUS DISPLAY -->
     <div id="hud-current-playing" class="hud-current-playing">
-        <!-- Rendered dynamically without "NOW PLAYING" -->
+        <!-- Rendered dynamically -->
     </div>
 
     <!-- TIER 3: NEXT PLAY SETS WITH NAMES & POINTS -->
@@ -477,6 +562,41 @@
     </div>
 </div>
 
+<!-- ELIMINATION POPUP MODAL -->
+<div class="modal-overlay" id="elimination-modal">
+    <div class="modal-card elimination-modal">
+        <div class="modal-title-tag">PLAYER ELIMINATED</div>
+        <div class="modal-player-name" id="eliminated-player-name">PLAYER NAME</div>
+        <div class="modal-details" id="eliminated-player-reason">Eliminated with lowest score</div>
+        <button class="btn-green btn-full" onclick="confirmEliminationAndContinue()">Continue to Next Phase</button>
+    </div>
+</div>
+
+<!-- TOURNAMENT CHAMPION WINNER POPUP MODAL -->
+<div class="modal-overlay" id="winner-modal">
+    <div class="modal-card winner-modal">
+        <div class="modal-title-tag">TOURNAMENT CHAMPION</div>
+        <div class="modal-player-name" id="champion-name">PLAYER NAME</div>
+        <div class="modal-details" id="champion-details">Victory Details</div>
+
+        <h3 style="margin-top:20px; font-size:16px;">Final Standings</h3>
+        <table class="standings-table" style="margin-bottom: 25px;">
+            <thead>
+                <tr>
+                    <th>Player</th>
+                    <th>Points</th>
+                    <th>Wins</th>
+                    <th>Losses</th>
+                </tr>
+            </thead>
+            <tbody id="final-standings-body"></tbody>
+        </table>
+
+        <button class="btn-green btn-full" onclick="resetEntireTournament()">Start New Tournament</button>
+    </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
 <div class="dashboard-container" id="dashboard-container">
     <div id="setup-card" class="card">
         <div class="step-dots">
@@ -511,7 +631,7 @@
             <button class="btn-blue" style="width: 100%; margin-bottom: 10px;" onclick="addPlayerInput()">+ Add Another Player</button>
             <div style="display:flex; gap:10px; margin-top:10px;">
                 <button class="btn-gray" style="flex:1;" onclick="goToSetupStep(1)">← Back</button>
-                <button class="btn-green" style="flex:2;" onclick="startTournament()">Start Tournament 🚀</button>
+                <button class="btn-green" style="flex:2;" onclick="startTournament()">Start Tournament</button>
             </div>
         </div>
     </div>
@@ -538,7 +658,7 @@
 
         <div class="nav-bar">
             <button id="btn-undo" class="btn-gray" onclick="undoLastMatch()" disabled>← Back (Undo)</button>
-            <button class="btn-yellow" onclick="goHome()">🏠 Home Setup</button>
+            <button class="btn-yellow" onclick="goHome()">Home Setup</button>
             <button id="btn-redo" class="btn-gray" onclick="redoNextMatch()" disabled>Next (Redo) →</button>
         </div>
 
@@ -546,37 +666,6 @@
             <div class="progress-bar-fill" id="progress-bar-fill"></div>
             <div class="progress-text" id="progress-text">Match 0 of 0 (0%)</div>
         </div>
-    </div>
-
-    <div id="elimination-card" class="card elimination-card" style="display: none;">
-        <div class="big-icon">❌</div>
-        <h1 style="color:var(--accent); margin:0 0 10px 0;">PLAYER ELIMINATED</h1>
-        <h2 id="eliminated-player-name" style="font-size: 36px; color: var(--text); margin: 0 0 10px 0;">Player Name</h2>
-        <p id="eliminated-player-reason" style="color: var(--subtext); font-size: 18px; margin-bottom: 25px;">Eliminated with lowest score</p>
-
-        <button class="btn-green btn-full" onclick="confirmEliminationAndContinue()">Continue to Next Phase</button>
-    </div>
-
-    <div id="winner-card" class="card winner-card" style="display: none;">
-        <div class="big-icon">🏆</div>
-        <h1 style="color:var(--accent-yellow); margin:0 0 10px 0;">TOURNAMENT CHAMPION</h1>
-        <h2 id="champion-name" style="font-size: 36px; color: var(--text); margin: 0 0 20px 0;">Player Name</h2>
-        <p id="champion-details" style="color: var(--subtext); font-size: 18px;">Victory Details</p>
-
-        <h3 style="margin-top:30px;">Final Standings</h3>
-        <table class="standings-table" style="margin-bottom: 25px;">
-            <thead>
-                <tr>
-                    <th>Player</th>
-                    <th>Points</th>
-                    <th>Wins</th>
-                    <th>Losses</th>
-                </tr>
-            </thead>
-            <tbody id="final-standings-body"></tbody>
-        </table>
-
-        <button class="btn-green btn-full" onclick="resetEntireTournament()">Start New Tournament</button>
     </div>
 </div>
 
@@ -612,7 +701,7 @@
     let currentAnnouncement = null;
     let announcementTimer = null;
 
-    // KEYBOARD SHORTCUT: TOGGLE DASHBOARD WITH 'H'
+    // TOGGLE DASHBOARD WITH 'H'
     window.addEventListener('keydown', (e) => {
         if (e.key === 'h' || e.key === 'H') {
             if (document.activeElement.tagName !== 'INPUT') {
@@ -677,38 +766,6 @@
         }
     }
 
-    function triggerHUDAnnouncement(type, title, tag, icon, duration = 6000) {
-        currentAnnouncement = { type, title, tag, icon, timestamp: Date.now(), duration };
-        displayAnnouncementOnUI(currentAnnouncement);
-    }
-
-    function displayAnnouncementOnUI(ann) {
-        if (!ann) return;
-        const banner = document.getElementById('hud-announcement');
-        const titleEl = document.getElementById('announcement-title');
-        const tagEl = document.getElementById('announcement-tag');
-        const iconEl = document.getElementById('announcement-icon');
-
-        banner.className = 'hud-announcement-banner';
-        if (ann.type === 'winner') banner.classList.add('winner-style');
-        else if (ann.type === 'elimination') banner.classList.add('elimination-style');
-        else if (ann.type === 'champion') banner.classList.add('champion-style');
-
-        titleEl.innerText = ann.title;
-        tagEl.innerText = ann.tag;
-        iconEl.innerText = ann.icon;
-
-        banner.classList.add('show');
-
-        if (announcementTimer) clearTimeout(announcementTimer);
-        
-        if (ann.duration > 0) {
-            announcementTimer = setTimeout(() => {
-                banner.classList.remove('show');
-            }, ann.duration);
-        }
-    }
-
     function saveState() {
         const state = {
             activePlayers: JSON.parse(JSON.stringify(activePlayers)),
@@ -759,10 +816,6 @@
             document.getElementById('tiebreaker-alert').style.display = 'none';
         }
 
-        document.getElementById('winner-card').style.display = isWinnerActive ? 'block' : 'none';
-        document.getElementById('elimination-card').style.display = isEliminationActive ? 'block' : 'none';
-        document.getElementById('tournament-card').style.display = (!isWinnerActive && !isEliminationActive) ? 'block' : 'none';
-
         updateNavButtons();
         updateUI();
         broadcastLiveData();
@@ -800,10 +853,6 @@
         } else {
             document.getElementById('tiebreaker-alert').style.display = 'none';
         }
-
-        document.getElementById('winner-card').style.display = isWinnerActive ? 'block' : 'none';
-        document.getElementById('elimination-card').style.display = isEliminationActive ? 'block' : 'none';
-        document.getElementById('tournament-card').style.display = (!isWinnerActive && !isEliminationActive) ? 'block' : 'none';
 
         updateNavButtons();
         updateUI();
@@ -952,7 +1001,6 @@
 
         selectedWinner = null;
 
-        // CHECK GRAND FINALS CHAMPION WIN CONDITION
         if (activePlayers.length === 2 && isFinalsConfigured && finalsTarget !== null) {
             let targetNum = parseInt(finalsTarget, 10);
             
@@ -992,11 +1040,41 @@
         broadcastLiveData();
     }
 
+    function triggerHUDAnnouncement(type, title, tag, icon, duration = 6000) {
+        currentAnnouncement = { type, title, tag, icon, timestamp: Date.now(), duration };
+        displayAnnouncementOnUI(currentAnnouncement);
+    }
+
+    function displayAnnouncementOnUI(ann) {
+        if (!ann) return;
+        const banner = document.getElementById('hud-announcement');
+        const titleEl = document.getElementById('announcement-title');
+        const tagEl = document.getElementById('announcement-tag');
+        const iconEl = document.getElementById('announcement-icon');
+
+        banner.className = 'hud-announcement-banner';
+        if (ann.type === 'winner') banner.classList.add('winner-style');
+        else if (ann.type === 'elimination') banner.classList.add('elimination-style');
+        else if (ann.type === 'champion') banner.classList.add('champion-style');
+
+        titleEl.innerText = ann.title;
+        tagEl.innerText = ann.tag;
+        iconEl.innerText = ann.icon;
+
+        banner.classList.add('show');
+
+        if (announcementTimer) clearTimeout(announcementTimer);
+
+        if (ann.duration > 0) {
+            announcementTimer = setTimeout(() => {
+                banner.classList.remove('show');
+            }, ann.duration);
+        }
+    }
+
     function showEliminationScreen(player, reason) {
         isEliminationActive = true;
-        document.getElementById('tournament-card').style.display = 'none';
-        document.getElementById('elimination-card').style.display = 'block';
-        
+        triggerHUDAnnouncement("elimination", `${player.name} ELIMINATED!`, "PHASE ELIMINATION", "❌");
         document.getElementById('eliminated-player-name').innerText = player.name;
         document.getElementById('eliminated-player-reason').innerText = `${reason} (Points: ${player.points})`;
         updateUI();
@@ -1004,17 +1082,11 @@
 
     function confirmEliminationAndContinue() {
         isEliminationActive = false;
-        document.getElementById('elimination-card').style.display = 'none';
-        document.getElementById('tournament-card').style.display = 'block';
         resetForNextPhase();
     }
 
     function showWinnerScreen(winner, criteria) {
         isWinnerActive = true;
-        document.getElementById('tournament-card').style.display = 'none';
-        document.getElementById('elimination-card').style.display = 'none';
-        document.getElementById('winner-card').style.display = 'block';
-        
         document.getElementById('champion-name').innerText = winner.name;
         document.getElementById('champion-details').innerText = `Victory achieved: ${criteria}! (${winner.points} Total Points)`;
 
@@ -1065,7 +1137,6 @@
             updateUI();
         } else {
             let eliminated = activePlayers.shift(); 
-            triggerHUDAnnouncement("elimination", `${eliminated.name} ELIMINATED!`, "PHASE ELIMINATION", "❌");
             showEliminationScreen(eliminated, "Eliminated with Lowest Score");
         }
         broadcastLiveData();
@@ -1110,7 +1181,23 @@
     }
 
     function updateUI() {
-        document.getElementById('hud-tournament-name').innerText = tournamentName || "TOURNAMENT CHAMPIONSHIP";
+        document.getElementById('hud-tournament-name').innerHTML = `<span>${tournamentName || "TOURNAMENT CHAMPIONSHIP"}</span>`;
+
+        // Toggle Modals
+        const elimModal = document.getElementById('elimination-modal');
+        const winModal = document.getElementById('winner-modal');
+
+        if (isEliminationActive) {
+            elimModal.classList.add('active');
+        } else {
+            elimModal.classList.remove('active');
+        }
+
+        if (isWinnerActive) {
+            winModal.classList.add('active');
+        } else {
+            winModal.classList.remove('active');
+        }
 
         if (activePlayers.length === 2 && isFinalsConfigured && finalsTarget !== null && !isTiebreaker && !isWinnerActive) {
             let targetNum = parseInt(finalsTarget, 10);
@@ -1124,23 +1211,29 @@
                 document.getElementById('tiebreaker-alert').style.display = 'block';
             } else if ((p1.points >= targetNum || p2.points >= targetNum) && p1.points !== p2.points) {
                 let topPlayer = p1.points > p2.points ? p1 : p2;
+                triggerHUDAnnouncement("champion", `${topPlayer.name} IS CHAMPION! 🏆`, "GRAND CHAMPION", "👑", 12000);
                 showWinnerScreen(topPlayer, `Reached Target Score of ${targetNum} Points`);
                 return;
             }
         }
 
-        // UPDATE TIER 2: ACTIVE MATCH OR STATE TEXT (NO "NOW PLAYING" REMOVED)
         const currentPlayingEl = document.getElementById('hud-current-playing');
 
         if (inHomeMode || activePlayers.length < 2) {
             currentPlayingEl.innerHTML = `<span class="status-text">TOURNAMENT STARTING</span>`;
-        } else if (isEliminationActive) {
-            currentPlayingEl.innerHTML = `<span class="status-text eliminated">PLAYER ELIMINATED</span>`;
-        } else if (isWinnerActive) {
-            currentPlayingEl.innerHTML = `<span class="status-text">TOURNAMENT CHAMPION</span>`;
-        } else if (isRotationFinished) {
+        } 
+        else if (isEliminationActive) {
+            const elName = document.getElementById('eliminated-player-name').innerText || "PLAYER";
+            currentPlayingEl.innerHTML = `<span class="status-text" style="color:var(--accent);">${elName} ELIMINATED</span>`;
+        } 
+        else if (isWinnerActive) {
+            const champName = document.getElementById('champion-name').innerText || "CHAMPION";
+            currentPlayingEl.innerHTML = `<span class="status-text" style="color:var(--accent-yellow);">${champName} IS CHAMPION</span>`;
+        } 
+        else if (isRotationFinished) {
             currentPlayingEl.innerHTML = `<span class="status-text">ROTATION COMPLETE</span>`;
-        } else if (matches.length > 0 && matches[currentMatchIndex]) {
+        } 
+        else if (matches.length > 0 && matches[currentMatchIndex]) {
             let mP1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name) || matches[currentMatchIndex][0];
             let mP2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name) || matches[currentMatchIndex][1];
 
@@ -1156,7 +1249,6 @@
             currentPlayingEl.innerHTML = `<span class="status-text">WAITING FOR MATCH</span>`;
         }
 
-        // UPDATE TIER 3: THREE NEXT PLAY SETS WITH NAMES AND POINTS
         const inlineContainer = document.getElementById('hud-inline-matches');
         inlineContainer.innerHTML = '';
 
@@ -1216,11 +1308,10 @@
 
         const matchArea = document.getElementById('match-area');
 
-        // GRAND FINALS SETUP WITH PLACEMAKER INPUT FIELD
         if (activePlayers.length === 2 && !isFinalsConfigured && !isTiebreaker) {
             matchArea.innerHTML = `
                 <div class="finals-setup-box">
-                    <h3 style="margin-top:0; color:var(--accent-yellow);">⚙️ Grand Finals Rules Setup</h3>
+                    <h3 style="margin-top:0; color:var(--accent-yellow);">Grand Finals Rules Setup</h3>
                     <p style="margin-bottom:15px;">Only 2 players remain! Please enter the points target required to win:</p>
                     <div style="display:flex; gap:10px; flex-direction:column; max-width:300px; margin:0 auto;">
                         <label style="text-align:left; font-weight:bold;">Points Target to Win (1-99):</label>
@@ -1383,7 +1474,7 @@
             goToSetupStep(1);
         } else {
             document.getElementById('setup-card').style.display = 'none';
-            document.getElementById('tournament-card').style.display = (!isWinnerActive && !isEliminationActive) ? 'block' : 'none';
+            document.getElementById('tournament-card').style.display = 'block';
         }
 
         updateUI();
