@@ -6,8 +6,10 @@
     <title>Stream Overlay HUD</title>
     <style>
         :root {
-            --bg-overlay: rgba(18, 18, 20, 0.85);
-            --card-overlay: rgba(30, 30, 36, 0.85);
+            /* Transparency tuned between 30% and 50% opacity */
+            --bg-overlay: rgba(18, 18, 20, 0.45);
+            --card-overlay: rgba(30, 30, 36, 0.40);
+            --header-bg: rgba(0, 0, 0, 0.35);
             --accent: #ff4757;
             --accent-green: #2ed573;
             --accent-yellow: #ffa502;
@@ -29,118 +31,167 @@
             user-select: none;
         }
 
-        /* CONTROL PANEL TOGGLE BUTTON FOR SETUP */
-        #panel-toggle {
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-            z-index: 999;
-            opacity: 0.3;
-            transition: opacity 0.2s;
-        }
-        #panel-toggle:hover { opacity: 1; }
-
-        /* HUD OVERLAY TOP BAR (Compact Height: 50px) */
-        .hud-topbar {
+        /* CENTER TOP HUD OVERLAY CONTAINER */
+        .hud-center-container {
             position: absolute;
             top: 0;
-            left: 0;
-            width: 100%;
-            height: 50px;
-            background: var(--bg-overlay);
-            backdrop-filter: blur(12px);
-            border-bottom: 2px solid rgba(255, 255, 255, 0.15);
-            display: flex;
-            align-items: center;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
-            z-index: 100;
-        }
-
-        .hud-match-display {
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 0 15px;
-            height: 100%;
-            background: rgba(0,0,0,0.25);
-            border-right: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .hud-player {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 15px;
-            font-weight: bold;
-            text-shadow: 0 2px 4px #000;
-        }
-
-        .hud-player-points {
-            background: var(--accent-green);
-            color: #000;
-            padding: 1px 6px;
-            border-radius: 4px;
-            font-size: 13px;
-            font-weight: 800;
-        }
-
-        .hud-vs {
-            background: var(--accent);
-            color: #fff;
-            padding: 2px 7px;
-            border-radius: 12px;
-            font-weight: 900;
-            font-size: 10px;
-            letter-spacing: 1px;
-            box-shadow: 0 0 6px rgba(255,71,87,0.5);
-        }
-
-        /* HUD ANNOUNCEMENT BANNER (Centered) */
-        .hud-announcement-banner {
-            position: absolute;
-            top: 50px;
             left: 50%;
-            transform: translateX(-50%) translateY(-150%);
-            width: 480px;
-            padding: 8px 16px;
-            background: rgba(20, 20, 25, 0.95);
-            backdrop-filter: blur(15px);
-            border: 2px solid var(--accent-yellow);
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: var(--bg-overlay);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
             border-top: none;
-            border-radius: 0 0 10px 10px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 12px rgba(255, 165, 2, 0.3);
+            border-radius: 0 0 14px 14px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            min-width: 650px;
+            max-width: 1200px;
+            overflow: hidden;
+        }
+
+        /* TIER 1: TOURNAMENT NAME HEADER */
+        .hud-header-title {
+            width: 100%;
+            background: var(--header-bg);
+            text-align: center;
+            padding: 6px 0;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent-yellow);
+            border-bottom: 2px solid rgba(255, 165, 2, 0.4);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        /* TIER 2: CURRENT ACTIVE MATCH / STATUS BAR (NO "NOW PLAYING:" TEXT) */
+        .hud-current-playing {
+            width: 100%;
+            padding: 8px 20px;
+            box-sizing: border-box;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .hud-current-playing .pts-tag {
+            color: var(--accent-green);
+            font-weight: 800;
+            font-size: 0.9em;
+        }
+
+        .hud-current-playing .vs-tag {
+            color: var(--accent);
+            font-weight: 900;
+            padding: 0 6px;
+        }
+
+        .hud-current-playing .status-text {
+            color: var(--accent-yellow);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .hud-current-playing .status-text.eliminated {
+            color: var(--accent);
+        }
+
+        /* TIER 3: NEXT PLAY SETS WITH NAMES & POINTS */
+        .hud-inline-matches-bar {
+            width: 100%;
+            padding: 6px 20px;
+            box-sizing: border-box;
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-wrap: wrap;
             gap: 12px;
-            z-index: 99;
-            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 13px;
+            font-weight: 700;
+            background: rgba(0, 0, 0, 0.15);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .hud-pair-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--subtext);
+        }
+
+        .hud-pair-group .pts-tag {
+            color: var(--accent-green);
+            font-weight: 800;
+            font-size: 0.85em;
+        }
+
+        .hud-pair-group .vs-tag {
+            color: var(--accent);
+            font-weight: 900;
+            font-size: 0.8em;
+            padding: 0 2px;
+        }
+
+        .hud-separator {
+            color: var(--accent-yellow);
+            font-weight: 900;
+            opacity: 0.6;
+            font-size: 14px;
+        }
+
+        /* DEAD CENTER ANNOUNCEMENT POPUP */
+        .hud-announcement-banner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            opacity: 0;
+            width: 520px;
+            padding: 18px 24px;
+            background: rgba(20, 20, 25, 0.50);
+            backdrop-filter: blur(12px);
+            border: 2px solid var(--accent-yellow);
+            border-radius: 14px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 165, 2, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            z-index: 999;
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             pointer-events: none;
         }
 
         .hud-announcement-banner.show {
-            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
         }
 
         .hud-announcement-banner.winner-style {
             border-color: var(--accent-green);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(46, 213, 115, 0.4);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(46, 213, 115, 0.4);
         }
 
         .hud-announcement-banner.elimination-style {
             border-color: var(--accent);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(255, 71, 87, 0.4);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 71, 87, 0.4);
         }
 
         .hud-announcement-banner.champion-style {
             border-color: var(--accent-yellow);
-            background: rgba(30, 25, 10, 0.95);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 165, 2, 0.6);
+            background: rgba(30, 25, 10, 0.50);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 165, 2, 0.5);
         }
 
         .announcement-icon {
-            font-size: 24px;
+            font-size: 32px;
             line-height: 1;
         }
 
@@ -152,15 +203,15 @@
         }
 
         .announcement-tag {
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 900;
-            letter-spacing: 1.5px;
+            letter-spacing: 2px;
             text-transform: uppercase;
             color: var(--subtext);
         }
 
         .announcement-title {
-            font-size: 16px;
+            font-size: 18px;
             font-weight: 800;
             color: #fff;
             text-shadow: 0 2px 4px rgba(0,0,0,0.8);
@@ -169,76 +220,25 @@
             text-overflow: ellipsis;
         }
 
-        /* CONTINUOUS FLOWING TICKER TAPE */
-        .hud-ticker-wrap {
-            flex: 1;
-            overflow: hidden;
-            white-space: nowrap;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            position: relative;
-            background: rgba(0,0,0,0.15);
-        }
-
-        .hud-ticker-move {
-            display: inline-block;
-            white-space: nowrap;
-            padding-left: 100%;
-            animation: ticker 25s linear infinite;
-        }
-
-        .hud-ticker-title {
-            display: inline-block;
-            padding: 0 15px;
-            font-size: 14px;
-            font-weight: 900;
-            color: var(--accent);
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
-            border-right: 2px solid rgba(255, 255, 255, 0.2);
-            margin-right: 10px;
-        }
-
-        .hud-ticker-item {
-            display: inline-block;
-            padding: 0 15px;
-            font-size: 13px;
-            font-weight: 600;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-        }
-
-        .hud-ticker-item span {
-            color: var(--accent-green);
-            font-weight: bold;
-            margin-left: 4px;
-        }
-
-        @keyframes ticker {
-            0% { transform: translate3d(0, 0, 0); }
-            100% { transform: translate3d(-100%, 0, 0); }
-        }
-
         /* INTERACTIVE DASHBOARD/CONTROL CARD */
         .dashboard-container {
             position: absolute;
-            top: 70px;
+            top: 160px;
             left: 50%;
             transform: translateX(-50%);
             width: 850px;
-            max-height: 900px;
+            max-height: 850px;
             overflow-y: auto;
             z-index: 200;
         }
 
         .card {
             background-color: var(--card-overlay);
-            backdrop-filter: blur(12px);
+            backdrop-filter: blur(8px);
             padding: 20px;
             border-radius: 8px;
             margin-bottom: 20px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
             border: 1px solid rgba(255, 255, 255, 0.15);
         }
 
@@ -258,8 +258,8 @@
         input[type="text"], input[type="number"] {
             padding: 10px;
             border-radius: 4px;
-            border: 1px solid #333;
-            background: rgba(47, 53, 66, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(47, 53, 66, 0.40);
             color: white;
             font-size: 16px;
             flex: 1;
@@ -283,7 +283,7 @@
         .btn-green { background-color: var(--accent-green); }
         .btn-blue { background-color: var(--accent-blue); }
         .btn-yellow { background-color: var(--accent-yellow); color: #000; }
-        .btn-gray { background-color: #57606f; }
+        .btn-gray { background-color: rgba(87, 96, 111, 0.6); }
         .btn-full { width: 100%; padding: 12px; margin-top: 10px; }
         .btn-remove { background-color: #ff4757; padding: 10px 15px; }
 
@@ -330,10 +330,10 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         }
 
-        .standings-table th { background-color: rgba(47, 53, 66, 0.6); }
+        .standings-table th { background-color: rgba(47, 53, 66, 0.35); }
 
         .match-container {
-            background-color: rgba(47, 53, 66, 0.6);
+            background-color: rgba(47, 53, 66, 0.35);
             border-radius: 8px;
             padding: 20px;
             display: flex;
@@ -354,7 +354,7 @@
             background-color: var(--card-overlay);
             padding: 15px;
             border-radius: 6px;
-            border: 1px solid #444;
+            border: 1px solid rgba(255,255,255,0.1);
         }
 
         .player-card h4 {
@@ -419,7 +419,7 @@
 
         .progress-container {
             margin-top: 15px;
-            background-color: rgba(47, 53, 66, 0.6);
+            background-color: rgba(47, 53, 66, 0.35);
             border-radius: 20px;
             overflow: hidden;
             height: 22px;
@@ -452,25 +452,23 @@
 </head>
 <body>
 
-<div class="hud-topbar">
-    <div class="hud-match-display">
-        <div class="hud-player">
-            <span id="hud-p1-name">Furious</span>
-            <span id="hud-p1-pts" class="hud-player-points">0 PTS</span>
-        </div>
-        <div class="hud-vs">VS</div>
-        <div class="hud-player">
-            <span id="hud-p2-pts" class="hud-player-points">0 PTS</span>
-            <span id="hud-p2-name">Marvelous</span>
-        </div>
+<!-- CENTERED TOP HUD OVERLAY DISPLAY -->
+<div class="hud-center-container">
+    <!-- TIER 1: TOURNAMENT NAME -->
+    <div id="hud-tournament-name" class="hud-header-title">TOURNAMENT CHAMPIONSHIP</div>
+
+    <!-- TIER 2: CURRENT ACTIVE MATCH / STATUS DISPLAY -->
+    <div id="hud-current-playing" class="hud-current-playing">
+        <!-- Rendered dynamically without "NOW PLAYING" -->
     </div>
 
-    <div class="hud-ticker-wrap">
-        <div id="hud-ticker" class="hud-ticker-move"></div>
+    <!-- TIER 3: NEXT PLAY SETS WITH NAMES & POINTS -->
+    <div id="hud-inline-matches" class="hud-inline-matches-bar">
+        <!-- Dynamic Upcoming Matches -->
     </div>
 </div>
 
-<!-- HUD ANNOUNCEMENT BANNER OVERLAY (Centered) -->
+<!-- DEAD CENTER ANNOUNCEMENT POPUP -->
 <div id="hud-announcement" class="hud-announcement-banner">
     <div id="announcement-icon" class="announcement-icon">⚔️</div>
     <div class="announcement-text-group">
@@ -479,10 +477,7 @@
     </div>
 </div>
 
-<button id="panel-toggle" class="btn-gray" onclick="toggleControlDashboard()">Toggle Controls (H)</button>
-
 <div class="dashboard-container" id="dashboard-container">
-    
     <div id="setup-card" class="card">
         <div class="step-dots">
             <div class="dot active" id="dot-1"></div>
@@ -505,9 +500,11 @@
                 <div id="player-inputs-container">
                     <div class="player-input-row">
                         <input type="text" class="player-input" value="Furious" placeholder="e.g. Furious">
+                        <button class="btn-remove" onclick="removePlayerInput(this)">✕</button>
                     </div>
                     <div class="player-input-row" style="margin-top:8px;">
                         <input type="text" class="player-input" value="Marvelous" placeholder="e.g. Marvelous">
+                        <button class="btn-remove" onclick="removePlayerInput(this)">✕</button>
                     </div>
                 </div>
             </div>
@@ -602,6 +599,8 @@
     let isTiebreaker = false;
     let selectedWinner = null;
     let isRotationFinished = false;
+    let isEliminationActive = false;
+    let isWinnerActive = false;
 
     let historyStack = [];
     let redoStack = [];
@@ -613,6 +612,7 @@
     let currentAnnouncement = null;
     let announcementTimer = null;
 
+    // KEYBOARD SHORTCUT: TOGGLE DASHBOARD WITH 'H'
     window.addEventListener('keydown', (e) => {
         if (e.key === 'h' || e.key === 'H') {
             if (document.activeElement.tagName !== 'INPUT') {
@@ -672,6 +672,7 @@
             document.getElementById('tournament-card').style.display = 'none';
             document.getElementById('setup-card').style.display = 'block';
             goToSetupStep(1);
+            updateUI();
             broadcastLiveData();
         }
     }
@@ -716,7 +717,9 @@
             selectedWinner: selectedWinner,
             finalsTarget: finalsTarget,
             isFinalsConfigured: isFinalsConfigured,
-            isTiebreaker: isTiebreaker
+            isTiebreaker: isTiebreaker,
+            isEliminationActive: isEliminationActive,
+            isWinnerActive: isWinnerActive
         };
         historyStack.push(state);
         redoStack = []; 
@@ -733,7 +736,9 @@
             selectedWinner: selectedWinner,
             finalsTarget: finalsTarget,
             isFinalsConfigured: isFinalsConfigured,
-            isTiebreaker: isTiebreaker
+            isTiebreaker: isTiebreaker,
+            isEliminationActive: isEliminationActive,
+            isWinnerActive: isWinnerActive
         };
         redoStack.push(currentState);
 
@@ -745,6 +750,8 @@
         finalsTarget = previousState.finalsTarget;
         isFinalsConfigured = previousState.isFinalsConfigured;
         isTiebreaker = previousState.isTiebreaker;
+        isEliminationActive = previousState.isEliminationActive;
+        isWinnerActive = previousState.isWinnerActive;
 
         if (isTiebreaker) {
             document.getElementById('tiebreaker-alert').style.display = 'block';
@@ -752,8 +759,9 @@
             document.getElementById('tiebreaker-alert').style.display = 'none';
         }
 
-        document.getElementById('winner-card').style.display = 'none';
-        document.getElementById('tournament-card').style.display = 'block';
+        document.getElementById('winner-card').style.display = isWinnerActive ? 'block' : 'none';
+        document.getElementById('elimination-card').style.display = isEliminationActive ? 'block' : 'none';
+        document.getElementById('tournament-card').style.display = (!isWinnerActive && !isEliminationActive) ? 'block' : 'none';
 
         updateNavButtons();
         updateUI();
@@ -770,7 +778,9 @@
             selectedWinner: selectedWinner,
             finalsTarget: finalsTarget,
             isFinalsConfigured: isFinalsConfigured,
-            isTiebreaker: isTiebreaker
+            isTiebreaker: isTiebreaker,
+            isEliminationActive: isEliminationActive,
+            isWinnerActive: isWinnerActive
         };
         historyStack.push(currentState);
 
@@ -782,12 +792,18 @@
         finalsTarget = nextState.finalsTarget;
         isFinalsConfigured = nextState.isFinalsConfigured;
         isTiebreaker = nextState.isTiebreaker;
+        isEliminationActive = nextState.isEliminationActive;
+        isWinnerActive = nextState.isWinnerActive;
 
         if (isTiebreaker) {
             document.getElementById('tiebreaker-alert').style.display = 'block';
         } else {
             document.getElementById('tiebreaker-alert').style.display = 'none';
         }
+
+        document.getElementById('winner-card').style.display = isWinnerActive ? 'block' : 'none';
+        document.getElementById('elimination-card').style.display = isEliminationActive ? 'block' : 'none';
+        document.getElementById('tournament-card').style.display = (!isWinnerActive && !isEliminationActive) ? 'block' : 'none';
 
         updateNavButtons();
         updateUI();
@@ -802,6 +818,8 @@
     function startTournament() {
         tournamentName = document.getElementById('t-name-input').value.trim();
         inHomeMode = false;
+        isEliminationActive = false;
+        isWinnerActive = false;
 
         const inputs = document.querySelectorAll('.player-input');
         activePlayers = [];
@@ -830,15 +848,46 @@
         currentMatchIndex = 0;
         isRotationFinished = false;
 
-        if (activePlayers.length > 2) {
-            for (let i = 0; i < activePlayers.length; i++) {
-                for (let j = i + 1; j < activePlayers.length; j++) {
-                    matches.push([activePlayers[i], activePlayers[j]]);
+        if (activePlayers.length <= 2) {
+            matches = [[activePlayers[0], activePlayers[1]]];
+            return;
+        }
+
+        let rawPairs = [];
+        for (let i = 0; i < activePlayers.length; i++) {
+            for (let j = i + 1; j < activePlayers.length; j++) {
+                rawPairs.push([activePlayers[i], activePlayers[j]]);
+            }
+        }
+
+        for (let i = rawPairs.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [rawPairs[i], rawPairs[j]] = [rawPairs[j], rawPairs[i]];
+        }
+
+        let ordered = [];
+        while (rawPairs.length > 0) {
+            let foundIndex = -1;
+
+            if (ordered.length > 0 && activePlayers.length >= 4) {
+                let lastP1 = ordered[ordered.length - 1][0].name;
+                let lastP2 = ordered[ordered.length - 1][1].name;
+
+                for (let k = 0; k < rawPairs.length; k++) {
+                    let p1 = rawPairs[k][0].name;
+                    let p2 = rawPairs[k][1].name;
+                    if (p1 !== lastP1 && p1 !== lastP2 && p2 !== lastP1 && p2 !== lastP2) {
+                        foundIndex = k;
+                        break;
+                    }
                 }
             }
-        } else {
-            matches = [[activePlayers[0], activePlayers[1]]];
+
+            if (foundIndex === -1) foundIndex = 0;
+            ordered.push(rawPairs.splice(foundIndex, 1)[0]);
         }
+
+        matches = ordered;
     }
 
     function selectWinner(playerIndex) {
@@ -879,7 +928,7 @@
             winner.wins++;
             loser.losses++;
 
-            triggerHUDAnnouncement("champion", `${winner.name} IS CHAMPION! 🏆`, "TIEBREAKER CHAMPION", "👑", 12000);
+            triggerHUDAnnouncement("champion", `${winner.name} IS CHAMPION! 🏆`, "GRAND CHAMPION", "👑", 12000);
             showWinnerScreen(winner, "Won Sudden Death Tiebreaker");
             isTiebreaker = false;
             document.getElementById('tiebreaker-alert').style.display = 'none';
@@ -894,22 +943,19 @@
             winner.points += 3;
             winner.wins++;
             loser.losses++;
-            triggerHUDAnnouncement("winner", `${winner.name} won 2-0! (+3 PTS)`, "MATCH WINNER", "⚔️");
         } else {
             winner.points += 2;
             winner.wins++;
             loser.points += 1;
             loser.losses++;
-            triggerHUDAnnouncement("winner", `${winner.name} won 2-1! (+2 PTS)`, "MATCH WINNER", "⚔️");
         }
 
         selectedWinner = null;
 
-        // GRAND FINALS WIN CONDITION / TIE LOGIC
+        // CHECK GRAND FINALS CHAMPION WIN CONDITION
         if (activePlayers.length === 2 && isFinalsConfigured && finalsTarget !== null) {
             let targetNum = parseInt(finalsTarget, 10);
             
-            // If scores are strictly TIED at/above target score -> Require Sudden Death Tiebreaker
             if (p1.points >= targetNum && p2.points >= targetNum && p1.points === p2.points) {
                 isTiebreaker = true;
                 matches = [[p1, p2]];
@@ -920,13 +966,18 @@
                 broadcastLiveData();
                 return;
             } 
-            // Standard Win Condition Check
             else if ((winner.points >= targetNum) && (winner.points > loser.points)) {
                 triggerHUDAnnouncement("champion", `${winner.name} IS CHAMPION! 🏆`, "GRAND CHAMPION", "👑", 12000);
                 showWinnerScreen(winner, `Reached Target Score of ${targetNum} Points (${winner.points} vs ${loser.points})`);
                 broadcastLiveData();
                 return;
             }
+        }
+
+        if (isSweep) {
+            triggerHUDAnnouncement("winner", `${winner.name} won 2-0! (+3 PTS)`, "MATCH WINNER", "⚔️");
+        } else {
+            triggerHUDAnnouncement("winner", `${winner.name} won 2-1! (+2 PTS)`, "MATCH WINNER", "⚔️");
         }
 
         if (activePlayers.length > 2) {
@@ -942,20 +993,24 @@
     }
 
     function showEliminationScreen(player, reason) {
+        isEliminationActive = true;
         document.getElementById('tournament-card').style.display = 'none';
         document.getElementById('elimination-card').style.display = 'block';
         
         document.getElementById('eliminated-player-name').innerText = player.name;
         document.getElementById('eliminated-player-reason').innerText = `${reason} (Points: ${player.points})`;
+        updateUI();
     }
 
     function confirmEliminationAndContinue() {
+        isEliminationActive = false;
         document.getElementById('elimination-card').style.display = 'none';
         document.getElementById('tournament-card').style.display = 'block';
         resetForNextPhase();
     }
 
     function showWinnerScreen(winner, criteria) {
+        isWinnerActive = true;
         document.getElementById('tournament-card').style.display = 'none';
         document.getElementById('elimination-card').style.display = 'none';
         document.getElementById('winner-card').style.display = 'block';
@@ -977,6 +1032,7 @@
                 </tr>
             `;
         });
+        updateUI();
     }
 
     function continueAnotherRotation() {
@@ -1054,8 +1110,9 @@
     }
 
     function updateUI() {
-        // Evaluate winner/tie condition if target met outside active match
-        if (activePlayers.length === 2 && isFinalsConfigured && finalsTarget !== null && !isTiebreaker) {
+        document.getElementById('hud-tournament-name').innerText = tournamentName || "TOURNAMENT CHAMPIONSHIP";
+
+        if (activePlayers.length === 2 && isFinalsConfigured && finalsTarget !== null && !isTiebreaker && !isWinnerActive) {
             let targetNum = parseInt(finalsTarget, 10);
             let p1 = activePlayers[0];
             let p2 = activePlayers[1];
@@ -1072,34 +1129,63 @@
             }
         }
 
-        if (matches.length > 0 && matches[currentMatchIndex]) {
-            let p1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name);
-            let p2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name);
+        // UPDATE TIER 2: ACTIVE MATCH OR STATE TEXT (NO "NOW PLAYING" REMOVED)
+        const currentPlayingEl = document.getElementById('hud-current-playing');
 
-            if (p1 && p2) {
-                document.getElementById('hud-p1-name').innerText = p1.name;
-                document.getElementById('hud-p1-pts').innerText = `${p1.points} PTS`;
-                document.getElementById('hud-p2-name').innerText = p2.name;
-                document.getElementById('hud-p2-pts').innerText = `${p2.points} PTS`;
+        if (inHomeMode || activePlayers.length < 2) {
+            currentPlayingEl.innerHTML = `<span class="status-text">TOURNAMENT STARTING</span>`;
+        } else if (isEliminationActive) {
+            currentPlayingEl.innerHTML = `<span class="status-text eliminated">PLAYER ELIMINATED</span>`;
+        } else if (isWinnerActive) {
+            currentPlayingEl.innerHTML = `<span class="status-text">TOURNAMENT CHAMPION</span>`;
+        } else if (isRotationFinished) {
+            currentPlayingEl.innerHTML = `<span class="status-text">ROTATION COMPLETE</span>`;
+        } else if (matches.length > 0 && matches[currentMatchIndex]) {
+            let mP1 = activePlayers.find(p => p.name === matches[currentMatchIndex][0].name) || matches[currentMatchIndex][0];
+            let mP2 = activePlayers.find(p => p.name === matches[currentMatchIndex][1].name) || matches[currentMatchIndex][1];
+
+            let p1Pts = mP1.points !== undefined ? mP1.points : 0;
+            let p2Pts = mP2.points !== undefined ? mP2.points : 0;
+
+            currentPlayingEl.innerHTML = `
+                <span>${mP1.name} <span class="pts-tag">(${p1Pts} PTS)</span></span>
+                <span class="vs-tag">VS</span>
+                <span>${mP2.name} <span class="pts-tag">(${p2Pts} PTS)</span></span>
+            `;
+        } else {
+            currentPlayingEl.innerHTML = `<span class="status-text">WAITING FOR MATCH</span>`;
+        }
+
+        // UPDATE TIER 3: THREE NEXT PLAY SETS WITH NAMES AND POINTS
+        const inlineContainer = document.getElementById('hud-inline-matches');
+        inlineContainer.innerHTML = '';
+
+        let nextItems = [];
+        let upcomingStartIndex = currentMatchIndex + 1;
+
+        if (!isEliminationActive && !isWinnerActive && !isRotationFinished && !inHomeMode) {
+            for (let i = upcomingStartIndex; i < matches.length && nextItems.length < 3; i++) {
+                let mP1 = activePlayers.find(p => p.name === matches[i][0].name);
+                let mP2 = activePlayers.find(p => p.name === matches[i][1].name);
+
+                if (mP1 && mP2) {
+                    nextItems.push(`
+                        <div class="hud-pair-group">
+                            <span>${mP1.name} <span class="pts-tag">(${mP1.points} PTS)</span></span>
+                            <span class="vs-tag">VS</span>
+                            <span>${mP2.name} <span class="pts-tag">(${mP2.points} PTS)</span></span>
+                        </div>
+                    `);
+                }
             }
         }
 
-        let sorted = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
-        let itemsHtml = "";
-
-        if (tournamentName) {
-            itemsHtml += `<div class="hud-ticker-title">${tournamentName}</div>`;
+        if (nextItems.length > 0) {
+            inlineContainer.innerHTML = nextItems.join('<span class="hud-separator">|</span>');
+            inlineContainer.style.display = 'flex';
+        } else {
+            inlineContainer.style.display = 'none'; 
         }
-
-        sorted.forEach((p, idx) => {
-            itemsHtml += `
-                <div class="hud-ticker-item">
-                    #${idx + 1} <b>${p.name}</b>: <span>${p.points} PTS</span> (${p.wins}W-${p.losses}L)
-                </div>
-            `;
-        });
-        
-        document.getElementById('hud-ticker').innerHTML = itemsHtml + itemsHtml;
 
         if (isTiebreaker) {
             document.getElementById('phase-title').innerText = "SUDDEN DEATH TIEBREAKER";
@@ -1113,6 +1199,7 @@
             document.getElementById('match-header').innerText = "Grand Finals Match";
         }
 
+        let sorted = [...activePlayers].sort((a, b) => b.points - a.points || b.wins - a.wins);
         const tbody = document.getElementById('standings-body');
         tbody.innerHTML = '';
         
@@ -1129,14 +1216,15 @@
 
         const matchArea = document.getElementById('match-area');
 
+        // GRAND FINALS SETUP WITH PLACEMAKER INPUT FIELD
         if (activePlayers.length === 2 && !isFinalsConfigured && !isTiebreaker) {
             matchArea.innerHTML = `
                 <div class="finals-setup-box">
                     <h3 style="margin-top:0; color:var(--accent-yellow);">⚙️ Grand Finals Rules Setup</h3>
                     <p style="margin-bottom:15px;">Only 2 players remain! Please enter the points target required to win:</p>
                     <div style="display:flex; gap:10px; flex-direction:column; max-width:300px; margin:0 auto;">
-                        <label style="text-align:left; font-weight:bold;">Points Target to Win:</label>
-                        <input type="number" id="finals-target-input" value="21" min="1" max="999">
+                        <label style="text-align:left; font-weight:bold;">Points Target to Win (1-99):</label>
+                        <input type="number" id="finals-target-input" placeholder="Target (1-99)" min="1" max="99">
                         <button class="btn-green btn-full" style="margin-top:10px;" onclick="confirmFinalsRules()">Start Grand Finals</button>
                     </div>
                 </div>
@@ -1259,6 +1347,8 @@
             isFinalsConfigured,
             finalsTarget,
             inHomeMode,
+            isEliminationActive,
+            isWinnerActive,
             currentAnnouncement
         };
         localStorage.setItem('sf6_live_tournament_data', JSON.stringify(payload));
@@ -1280,6 +1370,8 @@
         isFinalsConfigured = data.isFinalsConfigured;
         finalsTarget = data.finalsTarget !== null ? parseInt(data.finalsTarget, 10) : null;
         inHomeMode = data.inHomeMode || false;
+        isEliminationActive = data.isEliminationActive || false;
+        isWinnerActive = data.isWinnerActive || false;
 
         if (data.currentAnnouncement) {
             displayAnnouncementOnUI(data.currentAnnouncement);
@@ -1291,7 +1383,7 @@
             goToSetupStep(1);
         } else {
             document.getElementById('setup-card').style.display = 'none';
-            document.getElementById('tournament-card').style.display = 'block';
+            document.getElementById('tournament-card').style.display = (!isWinnerActive && !isEliminationActive) ? 'block' : 'none';
         }
 
         updateUI();
